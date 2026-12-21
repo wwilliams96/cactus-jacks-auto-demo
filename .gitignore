@@ -1,0 +1,19 @@
+# Dependencies
+node_modules/
+
+# Environment and session data
+.env
+.env.local
+user_data.json
+
+# Next.js
+.next/
+out/
+
+# Build
+dist/
+*.tsbuildinfo
+
+# Editor / OS
+.DS_Store
+*.local

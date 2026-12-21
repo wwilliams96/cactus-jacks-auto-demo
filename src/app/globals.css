@@ -1,0 +1,42 @@
+@import "tailwindcss";
+
+:root {
+  --cj-forest: #0f2a1a;
+  --cj-forest-mid: #1f4d35;
+  --cj-forest-deep: #0a1d12;
+  --cj-green: #14b85c;
+  --cj-green-hover: #10a050;
+  --cj-green-soft: #edfcf2;
+  --cj-gold: #f5c84b;
+  --cj-surface: #f5f7f5;
+  --cj-ink: #111c16;
+  --cj-muted: #526158;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  color: var(--cj-ink);
+  background: var(--cj-surface);
+  font-family: var(--font-raleway), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.cj-hero {
+  background:
+    radial-gradient(780px 420px at 88% 12%, rgba(20, 184, 92, 0.24), transparent 60%),
+    radial-gradient(520px 320px at 10% 90%, rgba(31, 77, 53, 0.55), transparent 60%),
+    linear-gradient(155deg, #0a1d12 0%, #0f2a1a 52%, #173d28 100%);
+}
+
+.cj-card {
+  background: #ffffff;
+  border: 1px solid #e3e8e5;
+  box-shadow: 0 12px 32px rgba(15, 42, 26, 0.06);
+}
