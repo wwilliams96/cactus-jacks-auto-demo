@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/brand/Header";
+import { PhoneShell, PresenterBar } from "@/components/brand/Header";
 import { PERSONAS, type SandboxPersona } from "@/lib/personas";
 import { SAMPLE_INVENTORY } from "@/lib/inventory";
-import { formatCurrency, formatNumber } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { STEP04_STORAGE_KEY } from "@/lib/api";
 import type { Step04Draft } from "@/lib/types";
 
@@ -17,14 +17,18 @@ export default function HomePage() {
     phoneNumber: "",
     email: "",
     ssnLast4: "",
-    consentAccepted: false,
-    personaId: undefined,
+    consentAccepted: true,
   });
-  const [showSsn, setShowSsn] = useState(false);
+  const [sms, setSms] = useState(true);
+  const [promo, setPromo] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [activePersona, setActivePersona] = useState<string | null>(null);
 
   const applyPersona = (persona: SandboxPersona) => {
     setError(null);
+    setActivePersona(persona.id);
+    setSms(true);
+    setPromo(true);
     setForm({
       firstName: persona.applicant.firstName,
       lastName: persona.applicant.lastName,
@@ -38,316 +42,228 @@ export default function HomePage() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
-    const digits = form.ssnLast4.replace(/\D/g, "");
     if (!form.firstName.trim() || !form.lastName.trim() || !form.phoneNumber.trim() || !form.email.trim()) {
-      setError("Please fill in your name, phone number, and email.");
+      setError("Enter your name, phone, and email.");
       return;
     }
-    if (digits.length !== 4) {
-      setError("Please enter the last 4 digits of your SSN to check for Instant Link.");
-      return;
-    }
-    if (!form.consentAccepted) {
-      setError("Please accept the soft-check & Plaid Check authorization to continue.");
-      return;
-    }
-
     const payload: Step04Draft = {
       ...form,
       firstName: form.firstName.trim(),
       lastName: form.lastName.trim(),
       phoneNumber: form.phoneNumber.trim(),
       email: form.email.trim(),
-      ssnLast4: digits,
+      ssnLast4: form.personaId ? form.ssnLast4 : "",
+      consentAccepted: true,
     };
     window.sessionStorage.setItem(STEP04_STORAGE_KEY, JSON.stringify(payload));
     router.push("/apply");
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f7f5]">
-      <Header />
-
-      {/* Hero + Live Get Approved Form (Step 04) */}
-      <section className="cj-hero text-white">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-5 py-12 lg:grid-cols-12 lg:py-16">
-          <div className="lg:col-span-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#14b85c]/40 bg-[#14b85c]/15 px-3 py-1 text-xs font-semibold text-[#83e8af]">
-              <span className="h-2 w-2 rounded-full bg-[#14b85c]" />
-              Zero impact on your credit · 13 AZ &amp; TX locations
-            </div>
-            <h1 className="mt-5 text-4xl font-extrabold leading-[1.08] tracking-tight sm:text-5xl">
+    <PhoneShell
+      presenter={
+        <PresenterBar>
+          {PERSONAS.map((persona) => (
+            <button
+              key={persona.id}
+              type="button"
+              onClick={() => applyPersona(persona)}
+              className={`rounded-full px-2 py-0.5 font-bold ${
+                activePersona === persona.id ? "bg-[#0f2a1a] text-white" : "bg-white text-[#0f2a1a]"
+              }`}
+            >
+              {persona.shortLabel.split(" ")[0]}
+            </button>
+          ))}
+        </PresenterBar>
+      }
+    >
+      <main>
+        <section className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-10 lg:grid-cols-2 lg:py-14">
+          <div>
+            <h1 className="text-5xl font-extrabold leading-[0.98] tracking-tight text-[#111] xl:text-6xl">
               We don&apos;t judge.
               <br />
-              <span className="text-[#14b85c]">We deliver.</span>
+              <span className="text-[#2fbf6a]">We deliver.</span>
             </h1>
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/80">
-              Choose from hundreds of cars with zero impact on your credit. Start your pre-approval online in minutes—now
-              powered by Plaid Check Instant Link and cash-flow underwriting.
+            <p className="mt-5 max-w-md text-lg leading-snug text-[#2a2a2a]">
+              Choose from hundreds of cars with <strong>zero impact</strong> on your credit.
+            </p>
+            <form id="get-approved" onSubmit={handleSubmit} className="mt-8 rounded-[28px] bg-[#2fbf6a] px-6 py-6 text-white">
+            <h2 className="text-[26px] font-extrabold leading-tight">Get Pre-Approved Online, Fast</h2>
+            <p className="mt-2 text-[15px] leading-snug text-white/95">
+              Unlock your personalized down payment and monthly payment in just a few clicks.
             </p>
 
-            {/* 3 steps from cactusjacksauto.com */}
-            <div className="mt-8 grid gap-3 sm:grid-cols-3">
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <input
+                className="cj-input"
+                placeholder="First Name"
+                aria-label="First Name"
+                value={form.firstName}
+                onChange={(e) => setForm({ ...form, firstName: e.target.value })}
+              />
+              <input
+                className="cj-input"
+                placeholder="Last Name"
+                aria-label="Last Name"
+                value={form.lastName}
+                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+              />
+              <input
+                className="cj-input"
+                placeholder="Phone Number"
+                aria-label="Phone Number"
+                inputMode="tel"
+                value={form.phoneNumber}
+                onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
+              />
+              <input
+                className="cj-input"
+                placeholder="Email"
+                aria-label="Email"
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+            </div>
+
+            <p className="mt-3 text-[13px] leading-snug text-white/95">
+              By clicking Get Approved, you agree to our <span className="font-bold underline">Terms</span> and{" "}
+              <span className="font-bold underline">Privacy Policy</span> and to be contacted about your request.
+            </p>
+
+            <button type="submit" className="mt-3 w-full rounded-full bg-[#102117] py-3.5 text-[16px] font-extrabold text-white">
+              Get Approved
+            </button>
+
+            <p className="mt-4 text-[12px] leading-snug text-white/95">
+              By submitting, I consent to calls and emails from Cactus Jack&apos;s Auto about my inquiry, including calls
+              using automated dialing or prerecorded, artificial, or AI-generated voices. See our Privacy Policy and
+              Terms of Use.
+            </p>
+            <label className="mt-3 flex items-start gap-2 text-[13px] leading-snug text-white">
+              <input type="checkbox" checked={sms} onChange={(e) => setSms(e.target.checked)} className="mt-0.5 accent-[#102117]" />
+              <span>
+                I agree to receive automated texts from Cactus Jack&apos;s Auto about my inquiry, appointments,
+                prequalification, and application. See SMS Terms.
+              </span>
+            </label>
+            <label className="mt-2 flex items-start gap-2 text-[13px] leading-snug text-white">
+              <input type="checkbox" checked={promo} onChange={(e) => setPromo(e.target.checked)} className="mt-0.5 accent-[#102117]" />
+              <span>
+                I also agree to receive automated promotional texts from Cactus Jack&apos;s Auto about vehicles, specials,
+                and offers.
+              </span>
+            </label>
+            <p className="mt-3 text-[12px] leading-snug text-white/90">
+              Both SMS choices are optional. Consent is not required to purchase or finance. Message frequency varies.
+              Message and data rates may apply. Reply STOP to opt out or HELP for help. You may revoke consent at any
+              time.
+            </p>
+
+            {error && <p className="mt-3 rounded-xl bg-white px-3 py-2 text-center text-xs font-bold text-[#9b1c1c]">{error}</p>}
+
+          </form>
+          </div>
+          <div className="relative hidden min-h-[640px] overflow-hidden rounded-[32px] bg-[#143026] lg:block">
+            <img src="/site/hero-bg.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />
+            <img
+              src="/site/hero-phone.webp"
+              alt="You're approved on a phone, in front of Cactus Jack's inventory"
+              className="absolute bottom-0 right-0 h-[92%] w-auto max-w-none object-contain"
+            />
+          </div>
+        </section>
+
+        <section className="mx-auto grid max-w-6xl gap-10 px-6 py-16 lg:grid-cols-3">
+          <div>
+            <img src="/site/feature-car.webp" alt="2024 Nissan Altima" className="h-40 w-full rounded-2xl object-cover" />
+            <h2 className="mt-4 text-2xl font-extrabold">Hundreds of cars, one perfect match</h2>
+            <p className="mt-2 text-[15px] text-[#5c6b62]">From budget-friendly to fully loaded, our massive inventory means you’ll never settle.</p>
+            <p className="mt-3 font-extrabold">2024 Nissan Altima · {formatCurrency(18995)}</p>
+            <a href="#inventory" className="mt-3 inline-block text-sm font-bold text-[#08783a] underline">Browse all cars</a>
+          </div>
+          <div>
+            <h2 className="text-2xl font-extrabold">Get Pre-Approved Online, Fast</h2>
+            <p className="mt-2 text-[15px] text-[#5c6b62]">Start your pre-approval from your phone. Documents come later.</p>
+            <ol className="mt-4 space-y-2 text-[15px] font-semibold">
+              <li>Step 1. Tell us about you.</li>
+              <li>Step 2. See your pre-approval.</li>
+              <li>Step 3. Verify and drive.</li>
+            </ol>
+          </div>
+          <div>
+            <img src="/site/keys.webp" alt="Driver with keys" className="h-40 w-full rounded-2xl object-cover" />
+            <h2 className="mt-4 text-2xl font-extrabold">In and out, back on the road</h2>
+            <p className="mt-2 text-[15px] text-[#5c6b62]">We get you into the right car and back on the road fast.</p>
+          </div>
+        </section>
+
+        <section id="inventory" className="bg-[#f6f8f7] py-16">
+          <div className="mx-auto max-w-6xl px-6">
+            <h2 className="text-3xl font-extrabold">Find your perfect fit</h2>
+            <p className="mt-2 text-[#5c6b62]">Choose from hundreds of vehicles at any budget.</p>
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
-                { num: "STEP 1", title: "Tell us about you", desc: "Quick info + last 4 SSN" },
-                { num: "STEP 2", title: "See your pre-approval", desc: "Instant buying power" },
-                { num: "STEP 3", title: "Verify and drive", desc: "Skip the paper chase" },
-              ].map((s) => (
-                <div key={s.num} className="rounded-xl border border-white/10 bg-white/5 p-3.5">
-                  <div className="font-mono text-[10px] font-bold tracking-wider text-[#14b85c]">{s.num}</div>
-                  <div className="mt-1 text-sm font-bold text-white">{s.title}</div>
-                  <div className="mt-0.5 text-xs text-white/65">{s.desc}</div>
-                </div>
+                ["Cars", "424 available"],
+                ["SUVs", "658 available"],
+                ["Pickups", "58 available"],
+                ["Vans", "30 available"],
+              ].map(([label, count]) => (
+                <a key={label} href={`/vehicle/${SAMPLE_INVENTORY[0].id}`} className="rounded-2xl bg-white p-5 font-extrabold shadow-sm">
+                  {label}
+                  <span className="mt-1 block text-sm font-semibold text-[#5c6b62]">{count}</span>
+                </a>
               ))}
             </div>
-
-            <div className="mt-7 flex items-center gap-3 text-xs text-white/75">
-              <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 font-bold text-[#f5c84b]">
-                ★ 4.7 / 5
-              </span>
-              <span>Consistently rated by drivers across Arizona &amp; Texas</span>
-            </div>
           </div>
+        </section>
 
-          {/* Step 04 Live Get Approved Form */}
-          <div className="lg:col-span-6">
-            <div className="rounded-3xl bg-white p-6 text-[#111c16] shadow-2xl sm:p-8">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#08783a]">
-                    Step 04 · Live Get Approved Form
-                  </span>
-                  <h2 className="mt-0.5 text-2xl font-extrabold tracking-tight text-[#0f2a1a]">
-                    Get Pre-Approved Online, Fast
-                  </h2>
-                </div>
-              </div>
-
-              {/* Sandbox persona quick-fill chips */}
-              <div className="mt-4 rounded-2xl border border-emerald-900/10 bg-[#f4faf6] p-3">
-                <div className="text-[11px] font-bold uppercase tracking-wide text-[#0d4d2e]">
-                  Sandbox Demo Personas (1-Click Prefill)
-                </div>
-                <div className="mt-2 grid grid-cols-2 gap-2">
-                  {PERSONAS.map((persona) => {
-                    const selected = form.personaId === persona.id;
-                    return (
-                      <button
-                        key={persona.id}
-                        type="button"
-                        onClick={() => applyPersona(persona)}
-                        className={`rounded-xl border px-3 py-2 text-left transition ${
-                          selected
-                            ? "border-[#08783a] bg-[#0f2a1a] text-white"
-                            : "border-slate-200 bg-white text-[#0f2a1a] hover:border-[#14b85c]"
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <span className="text-xs font-bold">{persona.shortLabel}</span>
-                          <span
-                            className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
-                              persona.expectedPath === "instant_hit"
-                                ? selected
-                                  ? "bg-[#14b85c] text-[#0a1d12]"
-                                  : "bg-emerald-100 text-emerald-800"
-                                : selected
-                                  ? "bg-white/15 text-white"
-                                  : "bg-slate-100 text-slate-600"
-                            }`}
-                          >
-                            {persona.badge}
-                          </span>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <form onSubmit={handleSubmit} className="mt-5 space-y-4">
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700" htmlFor="firstName">
-                      First Name
-                    </label>
-                    <input
-                      id="firstName"
-                      type="text"
-                      required
-                      value={form.firstName}
-                      onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-                      placeholder="Maya"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700" htmlFor="lastName">
-                      Last Name
-                    </label>
-                    <input
-                      id="lastName"
-                      type="text"
-                      required
-                      value={form.lastName}
-                      onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-                      placeholder="Chen"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700" htmlFor="phoneNumber">
-                      Phone Number
-                    </label>
-                    <input
-                      id="phoneNumber"
-                      type="tel"
-                      required
-                      value={form.phoneNumber}
-                      onChange={(e) => setForm({ ...form, phoneNumber: e.target.value })}
-                      placeholder="+1 415 555 0011"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold text-slate-700" htmlFor="email">
-                      Email Address
-                    </label>
-                    <input
-                      id="email"
-                      type="email"
-                      required
-                      value={form.email}
-                      onChange={(e) => setForm({ ...form, email: e.target.value })}
-                      placeholder="maya.chen@example.com"
-                      className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none transition focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                    />
-                  </div>
-                </div>
-
-                {/* New Last 4 SSN field for Plaid Check Instant Link */}
-                <div className="rounded-2xl border border-[#08783a]/30 bg-[#edfcf2]/55 p-3.5">
-                  <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-[#0f2a1a]" htmlFor="ssnLast4">
-                      Last 4 Digits of SSN
-                    </label>
-                    <span className="rounded-full bg-[#0f2a1a] px-2 py-0.5 text-[10px] font-bold text-[#14b85c]">
-                      Enables Instant Link
-                    </span>
-                  </div>
-                  <div className="mt-1.5 flex items-center gap-2">
-                    <span className="select-none rounded-lg bg-white px-2.5 py-2 font-mono text-sm text-slate-400 ring-1 ring-slate-200">
-                      •••-••-
-                    </span>
-                    <input
-                      id="ssnLast4"
-                      type={showSsn ? "text" : "password"}
-                      inputMode="numeric"
-                      maxLength={4}
-                      required
-                      value={form.ssnLast4}
-                      onChange={(e) =>
-                        setForm({ ...form, ssnLast4: e.target.value.replace(/\D/g, "").slice(0, 4) })
-                      }
-                      placeholder="1234"
-                      className="w-28 rounded-xl border border-slate-300 bg-white px-3 py-2 font-mono text-sm tracking-widest outline-none transition focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowSsn((v) => !v)}
-                      className="text-xs font-semibold text-[#08783a] hover:underline"
-                    >
-                      {showSsn ? "Hide" : "Show"}
-                    </button>
-                  </div>
-                  <p className="mt-1.5 text-[11px] text-slate-600">
-                    Used with Plaid Check to match an existing consumer profile securely—zero impact on your credit
-                    score.
-                  </p>
-                </div>
-
-                {/* Short consent line */}
-                <label className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-600">
-                  <input
-                    type="checkbox"
-                    checked={form.consentAccepted}
-                    onChange={(e) => setForm({ ...form, consentAccepted: e.target.checked })}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 accent-[#14b85c]"
-                  />
-                  <span>
-                    I authorize Cactus Jack&apos;s Auto to obtain a Plaid Check Consumer Report (including Instant Link
-                    network lookup when available) to evaluate my auto pre-approval with zero impact to my credit score.
-                  </span>
-                </label>
-
-                {error && (
-                  <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
-                    {error}
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  className="w-full rounded-xl bg-[#14b85c] px-6 py-3.5 text-base font-extrabold text-[#0a1d12] shadow-md transition hover:bg-[#10a050]"
-                >
-                  Continue to Application Details →
-                </button>
-              </form>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Small Inventory Strip (reads as Cactus Jack's without a full catalog clone) */}
-      <section className="mx-auto max-w-6xl px-5 py-12">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+        <section id="financing" className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 lg:grid-cols-2">
           <div>
-            <span className="text-xs font-bold uppercase tracking-wider text-[#08783a]">Featured Inventory</span>
-            <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0f2a1a]">
-              Hundreds of cars, one perfect match
-            </h2>
+            <h2 className="text-3xl font-extrabold">Financing that works for you, not the other way around</h2>
+            <ul className="mt-4 space-y-2 text-[16px] font-semibold">
+              <li>Any credit story is welcome</li>
+              <li>Options for a wide range of budgets</li>
+              <li>Made to fit your life</li>
+            </ul>
+            <a href="#get-approved" className="mt-6 inline-block rounded-full bg-[#143026] px-5 py-3 text-sm font-bold text-white">
+              Get Approved
+            </a>
           </div>
-          <span className="text-xs text-slate-500">Illustrative showroom vehicles · Phoenix &amp; Dallas–Fort Worth</span>
-        </div>
+          <img src="/site/financing.webp" alt="Talking through financing" className="h-72 w-full rounded-[28px] object-cover" />
+        </section>
 
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {SAMPLE_INVENTORY.map((car) => (
-            <div key={car.id} className="cj-card overflow-hidden rounded-2xl">
-              <div className={`relative flex h-32 flex-col justify-between bg-gradient-to-br ${car.accent} p-4 text-white`}>
-                <span className="w-fit rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider">
-                  {car.bodyType}
-                </span>
-                <div>
-                  <div className="text-lg font-extrabold leading-tight">
-                    {car.year} {car.make} {car.model}
-                  </div>
-                  <div className="text-xs text-white/75">{car.trim}</div>
-                </div>
-              </div>
-              <div className="p-4">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-xl font-extrabold text-[#0f2a1a]">{formatCurrency(car.price)}</span>
-                  <span className="text-xs font-semibold text-[#08783a]">Est. {formatCurrency(car.estMonthly)}/mo</span>
-                </div>
-                <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                  <span>{formatNumber(car.mileage)} mi</span>
-                  <span>{car.location}</span>
-                </div>
-              </div>
+        <section id="reviews" className="bg-[#f6f8f7] py-16">
+          <div className="mx-auto max-w-6xl px-6">
+            <h2 className="text-3xl font-extrabold">Don’t just take our word for it</h2>
+            <p className="mt-2 text-[#5c6b62]">Consistently rated 4.7/5 by clients on Google Reviews.</p>
+            <div className="mt-6 grid gap-4 md:grid-cols-3">
+              {[
+                ["Kailee Gustafson", "Had a great experience. Staff was friendly, patient, and helpful. I never felt rushed."],
+                ["Alicia Sotelo", "Fast and easy loan process. Love it."],
+                ["Juliet Gill", "Helpful and transparent. Clear with communication, pricing, and expectations."],
+              ].map(([name, quote]) => (
+                <figure key={name} className="rounded-2xl bg-white p-5">
+                  <p className="text-[15px] leading-snug">“{quote}”</p>
+                  <figcaption className="mt-3 text-sm font-bold">{name}</figcaption>
+                </figure>
+              ))}
             </div>
-          ))}
-        </div>
-      </section>
+          </div>
+        </section>
 
-      <footer className="border-t border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-5 py-5 text-xs text-slate-500">
-          <span>Unofficial Plaid Check Sandbox Demo inspired by Cactus Jack&apos;s Auto (cactusjacksauto.com).</span>
-          <span>2440 W Camelback Rd, Phoenix, AZ 85015 · Illustrative terms only</span>
-        </div>
-      </footer>
-    </div>
+        <section id="locations" className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-16 lg:grid-cols-2">
+          <img src="/site/family.webp" alt="Family beside a vehicle" className="h-72 w-full rounded-[28px] object-cover" />
+          <div>
+            <h2 className="text-3xl font-extrabold">There’s a Cactus Jack’s closer than you think</h2>
+            <p className="mt-2 text-[#5c6b62]">13 dealerships across Arizona and Texas.</p>
+            <p className="mt-4 font-bold">Featured store · Cactus Jack’s Arlington</p>
+            <p className="text-sm text-[#5c6b62]">Today: 10 AM – 6 PM · (817) 769-3000</p>
+          </div>
+        </section>
+      </main>
+    </PhoneShell>
   );
 }

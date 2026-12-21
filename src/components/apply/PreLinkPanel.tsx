@@ -11,7 +11,7 @@ type PreLinkPanelProps = {
   onLinkComplete: () => void;
 };
 
-export function PreLinkPanel({ persona, missCode, onLinkComplete }: PreLinkPanelProps) {
+export function PreLinkPanel({ persona, onLinkComplete }: PreLinkPanelProps) {
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [loadingToken, setLoadingToken] = useState(false);
   const [openRequested, setOpenRequested] = useState(false);
@@ -61,20 +61,10 @@ export function PreLinkPanel({ persona, missCode, onLinkComplete }: PreLinkPanel
   return (
     <section
       id="pre-link-panel"
-      className="mt-8 overflow-hidden rounded-3xl border-2 border-[#08783a]/30 bg-white shadow-xl"
+      className="bg-white"
     >
       {/* Top status strip explaining the Instant Link miss cleanly for the demo */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/10 bg-[#edfcf2] px-6 py-3 text-xs text-[#0f2a1a]">
-        <div className="flex items-center gap-2 font-semibold">
-          <span className="inline-block h-2 w-2 rounded-full bg-amber-500" />
-          Instant Link returned {missCode ?? "NO_MATCHING_USER"} — continue with Plaid Link below
-        </div>
-        <span className="rounded-full bg-white px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#08783a] ring-1 ring-[#08783a]/20">
-          Step 07 · Pre-Link Experience
-        </span>
-      </div>
-
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-12">
+      <div className="grid gap-6 p-1">
         {/* Left: User-facing Pre-Link mobile-inspired card (matching attached Pre-Link Messaging guide) */}
         <div className="lg:col-span-7">
           <div className="flex items-center justify-center gap-4 py-2">
@@ -100,11 +90,11 @@ export function PreLinkPanel({ persona, missCode, onLinkComplete }: PreLinkPanel
           </div>
 
           <div className="mt-4 text-center sm:text-left">
-            <h2 className="text-2xl font-extrabold tracking-tight text-[#0f2a1a]">
-              Verify your financial data
+            <h2 className="text-[28px] font-extrabold leading-tight tracking-tight text-[#0f2a1a]">
+              Increase your odds and purchasing power
             </h2>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Securely link your primary bank account with Plaid to qualify for:
+            <p className="mt-2 text-[15px] leading-snug text-[#3c4a40]">
+              Connect with Plaid and securely link your primary bank account to qualify for:
             </p>
           </div>
 
@@ -130,9 +120,9 @@ export function PreLinkPanel({ persona, missCode, onLinkComplete }: PreLinkPanel
                 </svg>
               </span>
               <div>
-                <div className="text-sm font-bold text-[#0f2a1a]">Better loan offers &amp; payments sized to real income</div>
+                <div className="text-sm font-bold text-[#0f2a1a]">Better loan offers and rates</div>
                 <div className="text-xs text-slate-600">
-                  Cash-flow insights help Cactus Jack&apos;s see your full financial picture—including gig and mixed income.
+                  A payment sized to real income, including gig and mixed income.
                 </div>
               </div>
             </li>
@@ -143,9 +133,9 @@ export function PreLinkPanel({ persona, missCode, onLinkComplete }: PreLinkPanel
                 </svg>
               </span>
               <div>
-                <div className="text-sm font-bold text-[#0f2a1a]">Clearer buying power before you visit the lot</div>
+                <div className="text-sm font-bold text-[#0f2a1a]">More purchasing power</div>
                 <div className="text-xs text-slate-600">
-                  Walk into the showroom knowing your down payment, monthly estimate, and matching vehicles.
+                  See a higher buying power before you pick a car or book a visit.
                 </div>
               </div>
             </li>
@@ -154,8 +144,8 @@ export function PreLinkPanel({ persona, missCode, onLinkComplete }: PreLinkPanel
           {/* 3. Prime Users */}
           <div className="mt-4 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs leading-relaxed text-slate-600">
             <span className="font-bold text-[#0f2a1a]">What to expect next: </span>
-            Plaid will open a secure window where you&apos;ll choose your bank and sign in to share read-only account
-            and income data. It takes under a minute and won&apos;t impact your credit score.
+            You&apos;ll choose your bank and sign in. Cactus Jack&apos;s only receives the income and cash-flow picture
+            used for your offer. It won&apos;t affect your credit.
           </div>
 
           {/* 2. Emphasize security and privacy */}
@@ -177,7 +167,7 @@ export function PreLinkPanel({ persona, missCode, onLinkComplete }: PreLinkPanel
             type="button"
             disabled={loadingToken}
             onClick={handleLaunchLink}
-            className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#0f2a1a] via-[#136136] to-[#14b85c] px-6 py-4 text-base font-bold text-white shadow-lg transition hover:brightness-110 disabled:opacity-60"
+            className="cj-green-btn mt-5"
           >
             {loadingToken ? "Preparing secure Plaid Link…" : "Link your bank instantly"}
           </button>

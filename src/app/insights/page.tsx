@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/brand/Header";
+import { PhoneShell } from "@/components/brand/Header";
 import { InsightsShowcase } from "@/components/insights/InsightsShowcase";
 import { fetchCurrentSession } from "@/lib/api";
 import type { CurrentSessionResponse } from "@/lib/types";
@@ -32,10 +32,8 @@ export default function InsightsPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-[#f5f7f5]">
-      <Header />
-
-      <main className="mx-auto max-w-5xl px-5 py-8 sm:py-10">
+    <PhoneShell>
+      <main className="mx-auto max-w-4xl px-6 py-10">
         {loading && (
           <div className="cj-card rounded-3xl p-10 text-center text-sm text-slate-600">
             Loading Consumer Report insights…
@@ -60,29 +58,17 @@ export default function InsightsPage() {
         {!loading && session?.report && (
           <>
             {/* Banner */}
-            <div className="cj-hero rounded-3xl p-6 text-white sm:p-8">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <span className="inline-flex items-center gap-2 rounded-full bg-[#14b85c]/20 px-3 py-1 font-mono text-[11px] font-bold text-[#83e8af]">
-                    PLAID LINK COMPLETE · CLIENT_USER REPORT
-                  </span>
-                  <h1 className="mt-3 text-2xl font-extrabold tracking-tight sm:text-3xl">
-                    Income Verified &amp; Plaid Check Insights Ready
-                  </h1>
-                  <p className="mt-1.5 max-w-2xl text-sm text-white/80">
-                    Instead of asking {session.applicant?.firstName ?? "the applicant"} to upload pay stubs in Persona,
-                    Plaid Link returned Income Insights, Cash Flow Insights, Network Insights, and LendScore V2 (AUTO
-                    &amp; GENERALIST) in one step.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => router.push("/processing")}
-                  className="shrink-0 rounded-xl bg-[#14b85c] px-6 py-3.5 text-sm font-extrabold text-[#0a1d12] shadow-lg transition hover:bg-[#10a050]"
-                >
-                  Continue to Application Processing →
-                </button>
-              </div>
+            <div className="rounded-3xl bg-[#2fbf6a] p-5 text-white">
+              <p className="text-[13px] font-bold">Income verified</p>
+              <h1 className="mt-1 text-[26px] font-extrabold leading-tight">
+                {session.applicant?.firstName ?? "You"}, your bank covered the pay stub.
+              </h1>
+              <p className="mt-2 text-[14px] leading-snug text-white/90">
+                Plaid returned income, cash flow, and network insights plus LendScore. That replaces the document upload.
+              </p>
+              <button type="button" onClick={() => router.push("/processing")} className="mt-4 w-full rounded-full bg-[#111] py-3 text-[15px] font-extrabold">
+                See my terms
+              </button>
             </div>
 
             {session.report.productErrors.length > 0 && (
@@ -103,18 +89,12 @@ export default function InsightsPage() {
               />
             </div>
 
-            <div className="mt-8 flex justify-end">
-              <button
-                type="button"
-                onClick={() => router.push("/processing")}
-                className="rounded-xl bg-[#0f2a1a] px-7 py-4 text-base font-extrabold text-[#14b85c] shadow-lg transition hover:bg-[#173d28]"
-              >
-                Feed LendScore V2 into Application Processing (Step 08) →
-              </button>
-            </div>
+            <button type="button" onClick={() => router.push("/processing")} className="cj-green-btn mt-6">
+              See my terms
+            </button>
           </>
         )}
       </main>
-    </div>
+    </PhoneShell>
   );
 }

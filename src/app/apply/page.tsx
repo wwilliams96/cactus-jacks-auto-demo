@@ -1,38 +1,35 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Header } from "@/components/brand/Header";
-import { PreLinkPanel } from "@/components/apply/PreLinkPanel";
-import {
-  checkLinkReportStatus,
-  createPlaidUser,
-  runInstantLink,
-  STEP04_STORAGE_KEY,
-} from "@/lib/api";
-import { findPersona, isInstantLinkMatchPhone, PERSONAS, type SandboxPersona } from "@/lib/personas";
-import { formatCurrency, formatPhoneDisplay } from "@/lib/format";
+import { PhoneShell, PresenterBar } from "@/components/brand/Header";
+import { createPlaidUser, runInstantLink, STEP04_STORAGE_KEY } from "@/lib/api";
+import { findPersona, PERSONAS, type SandboxPersona } from "@/lib/personas";
 import type { ApplicantFormData, Step04Draft } from "@/lib/types";
 
-const DEFAULT_APPLICANT: ApplicantFormData = PERSONAS[0].applicant;
+const EMPTY: ApplicantFormData = {
+  ...PERSONAS[0].applicant,
+  firstName: "",
+  lastName: "",
+  phoneNumber: "",
+  email: "",
+  ssnLast4: "",
+};
 
 export default function ApplyDetailsPage() {
   const router = useRouter();
-  const [form, setForm] = useState<ApplicantFormData>(DEFAULT_APPLICANT);
+  const [form, setForm] = useState<ApplicantFormData>(EMPTY);
+  const [ready, setReady] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Instant Link miss state -> reveals PreLinkPanel at bottom of Step 07
-  const [instantMiss, setInstantMiss] = useState<{ errorCode: string; errorMessage: string } | null>(null);
-  const [buildingLinkReport, setBuildingLinkReport] = useState(false);
-  const [pollDetail, setPollDetail] = useState<string | null>(null);
-  const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   useEffect(() => {
     const raw = window.sessionStorage.getItem(STEP04_STORAGE_KEY);
-    if (!raw) return;
+    if (!raw) {
+      router.replace("/");
+      return;
+    }
     try {
       const draft = JSON.parse(raw) as Step04Draft;
       const matched = findPersona(draft.personaId, draft.firstName, draft.lastName);
@@ -43,371 +40,208 @@ export default function ApplyDetailsPage() {
         phoneNumber: draft.phoneNumber || matched.applicant.phoneNumber,
         email: draft.email || matched.applicant.email,
         ssnLast4: draft.ssnLast4 || matched.applicant.ssnLast4,
-        consentAccepted: draft.consentAccepted ?? true,
+        consentAccepted: true,
         personaId: draft.personaId ?? matched.id,
       });
+      setReady(true);
     } catch {
-      // ignore invalid session draft
+      router.replace("/");
     }
-  }, []);
+  }, [router]);
 
-  useEffect(() => {
-    return () => {
-      if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
-    };
-  }, []);
-
-  const activePersona = useMemo(
+  const persona = useMemo(
     () => findPersona(form.personaId, form.firstName, form.lastName),
     [form.personaId, form.firstName, form.lastName],
   );
 
-  const applyPersona = (persona: SandboxPersona) => {
+  const applyPersona = (next: SandboxPersona) => {
     setError(null);
-    setInstantMiss(null);
-    setBuildingLinkReport(false);
-    setForm({ ...persona.applicant });
+    setForm({ ...next.applicant });
     window.sessionStorage.setItem(
       STEP04_STORAGE_KEY,
       JSON.stringify({
-        firstName: persona.applicant.firstName,
-        lastName: persona.applicant.lastName,
-        phoneNumber: persona.applicant.phoneNumber,
-        email: persona.applicant.email,
-        ssnLast4: persona.applicant.ssnLast4,
+        firstName: next.applicant.firstName,
+        lastName: next.applicant.lastName,
+        phoneNumber: next.applicant.phoneNumber,
+        email: next.applicant.email,
+        ssnLast4: next.applicant.ssnLast4,
         consentAccepted: true,
-        personaId: persona.id,
+        personaId: next.id,
       }),
     );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    const last4 = form.ssnLast4.replace(/\D/g, "");
+    if (last4.length !== 4) {
+      setError("Enter the last 4 digits of your Social Security number.");
+      return;
+    }
     setError(null);
-    setInstantMiss(null);
     setSubmitting(true);
-
     try {
-      setStatusMessage("Creating Plaid Check user with identity & last 4 SSN…");
-      await createPlaidUser(form);
-
-      setStatusMessage("Checking Plaid Network via Instant Link (LendScore V2 GENERALIST & AUTO)…");
+      setStatusMessage("Checking the Plaid network…");
+      await createPlaidUser({ ...form, ssnLast4: last4 });
       const instant = await runInstantLink();
-
       if (instant.matched) {
-        setStatusMessage("Instant Link hit! Feeding LendScore V2 into Application Processing…");
         router.push("/processing");
         return;
       }
-
-      // Network miss -> remain on Step 07 and reveal Pre-Link messaging card at the bottom
-      setInstantMiss({
-        errorCode: instant.errorCode,
-        errorMessage: instant.errorMessage,
-      });
-      setStatusMessage(null);
-      setTimeout(() => {
-        document.getElementById("pre-link-panel")?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }, 100);
+      router.push("/connect");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to process application details.");
+      setError(err instanceof Error ? err.message : "Couldn’t continue this application.");
       setStatusMessage(null);
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleLinkComplete = () => {
-    setBuildingLinkReport(true);
-    setError(null);
-    setPollDetail("Requesting Consumer Report (LendScore V2, Income, Cash Flow & Network Insights)…");
-
-    let attempts = 0;
-    const maxAttempts = 40;
-    let finished = false;
-
-    const source = new EventSource("/server/events/stream");
-    source.addEventListener("report-ready", () => {
-      if (!finished) {
-        void pollOnce();
-      }
-    });
-
-    const pollOnce = async () => {
-      if (finished) return;
-      attempts += 1;
-      try {
-        const res = await checkLinkReportStatus();
-        if (res.status === "ready") {
-          finished = true;
-          source.close();
-          router.push("/insights");
-          return;
-        }
-        if (res.status === "failed") {
-          finished = true;
-          source.close();
-          setBuildingLinkReport(false);
-          setError(res.error);
-          return;
-        }
-        setPollDetail(`Generating Consumer Report (${res.detail}) · attempt ${attempts}…`);
-        if (attempts >= maxAttempts) {
-          finished = true;
-          source.close();
-          setBuildingLinkReport(false);
-          setError("Report generation timed out in Sandbox. Please retry.");
-          return;
-        }
-        pollTimerRef.current = setTimeout(pollOnce, 2000);
-      } catch (err) {
-        finished = true;
-        source.close();
-        setBuildingLinkReport(false);
-        setError(err instanceof Error ? err.message : "Failed while polling Consumer Report.");
-      }
-    };
-
-    void pollOnce();
-  };
+  const first = form.firstName || "there";
 
   return (
-    <div className="min-h-screen bg-[#f5f7f5]">
-      <Header />
-
-      <main className="mx-auto max-w-4xl px-5 py-8 sm:py-10">
-        {/* Step 04 summary bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-900/15 bg-[#0f2a1a] px-5 py-3.5 text-xs text-white">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-            <span className="font-bold text-[#14b85c]">Step 04 Complete</span>
-            <span className="font-semibold">
-              {form.firstName} {form.lastName}
-            </span>
-            <span className="text-white/75">{formatPhoneDisplay(form.phoneNumber)}</span>
-            <span className="text-white/75">{form.email}</span>
-            <span className="font-mono text-white/80">SSN •••-••-{form.ssnLast4 || "••••"}</span>
-          </div>
-          <Link href="/" className="font-semibold text-[#83e8af] hover:underline">
-            Edit Step 04
-          </Link>
-        </div>
-
-        {/* Sandbox Persona switcher */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3">
-          <div className="text-xs font-bold text-[#0f2a1a]">Switch Sandbox Persona:</div>
-          <div className="flex flex-wrap gap-2">
-            {PERSONAS.map((persona) => {
-              const active = activePersona.id === persona.id;
-              return (
-                <button
-                  key={persona.id}
-                  type="button"
-                  onClick={() => applyPersona(persona)}
-                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
-                    active
-                      ? "bg-[#0f2a1a] text-[#14b85c]"
-                      : "bg-slate-100 text-slate-700 hover:bg-emerald-50 hover:text-[#0f2a1a]"
-                  }`}
-                >
-                  {persona.shortLabel} · {persona.badge}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Step 07 Application Details Card */}
-        <div className="cj-card mt-6 rounded-3xl p-6 sm:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-[#08783a]">
-                Step 07 · Enter Application Details
-              </span>
-              <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-[#0f2a1a] sm:text-3xl">
-                Tell us a bit more to size your offer
-              </h1>
-              <p className="mt-1 text-sm text-slate-600">
-                We&apos;ll check if you&apos;re already in the Plaid Network for an instant decision—no bank login
-                needed when matched.
-              </p>
-            </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-bold ${
-                isInstantLinkMatchPhone(form.phoneNumber)
-                  ? "bg-emerald-100 text-emerald-800"
-                  : "bg-amber-100 text-amber-800"
+    <PhoneShell
+      presenter={
+        <PresenterBar>
+          {PERSONAS.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => applyPersona(item)}
+              className={`rounded-full px-2 py-0.5 font-bold ${
+                persona.id === item.id ? "bg-[#0f2a1a] text-white" : "bg-white text-[#0f2a1a]"
               }`}
             >
-              {isInstantLinkMatchPhone(form.phoneNumber)
-                ? "Sandbox Match Phone (+1 415 555 0011)"
-                : "Non-Match Phone (Triggers Link Miss Path)"}
-            </span>
+              {item.shortLabel.split(" ")[0]}
+            </button>
+          ))}
+        </PresenterBar>
+      }
+    >
+      {!ready ? (
+        <div className="px-6 py-16 text-center text-sm text-[#5c6b62]">Loading your application…</div>
+      ) : (
+        <form onSubmit={handleSubmit} className="mx-auto max-w-xl px-6 py-12">
+          <p className="text-sm font-bold text-[#08783a]">Application details</p>
+          <h1 className="mt-2 text-4xl font-extrabold leading-[1.1] tracking-tight text-[#101910]">
+            <span className="text-[#14b85c]">{first}</span>, just one more step to create your personalized terms!
+          </h1>
+          <p className="mt-2 text-[14px] leading-snug text-[#5c6b62]">
+            After this step you’ll see all the cars you can choose from in our huge inventory based on your terms.
+          </p>
+
+          <label className="mt-5 block text-[13px] font-bold">
+            Address*
+            <input
+              required
+              className="cj-input mt-1 border border-[#e1e6e2]"
+              value={form.address.street}
+              onChange={(e) => setForm({ ...form, address: { ...form.address, street: e.target.value } })}
+            />
+          </label>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="text-[13px] font-bold">
+              City
+              <input
+                required
+                className="cj-input mt-1 border border-[#e1e6e2]"
+                value={form.address.city}
+                onChange={(e) => setForm({ ...form, address: { ...form.address, city: e.target.value } })}
+              />
+            </label>
+            <label className="text-[13px] font-bold">
+              State*
+              <input
+                required
+                maxLength={2}
+                className="cj-input mt-1 border border-[#e1e6e2] uppercase"
+                value={form.address.state}
+                onChange={(e) => setForm({ ...form, address: { ...form.address, state: e.target.value.toUpperCase() } })}
+              />
+            </label>
+          </div>
+          <label className="mt-3 block text-[13px] font-bold">
+            Zip
+            <input
+              required
+              className="cj-input mt-1 border border-[#e1e6e2]"
+              value={form.address.postalCode}
+              onChange={(e) => setForm({ ...form, address: { ...form.address, postalCode: e.target.value } })}
+            />
+          </label>
+
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <label className="text-[13px] font-bold">
+              Net income (after taxes)*
+              <input
+                required
+                type="number"
+                min={500}
+                className="cj-input mt-1 border border-[#e1e6e2]"
+                value={form.statedMonthlyIncome}
+                onChange={(e) => setForm({ ...form, statedMonthlyIncome: Number(e.target.value) })}
+              />
+            </label>
+            <label className="text-[13px] font-bold">
+              Pay frequency
+              <select className="cj-input mt-1 border border-[#e1e6e2]" defaultValue="Monthly" aria-label="Pay frequency">
+                <option>Weekly</option>
+                <option>Bi-weekly</option>
+                <option>Monthly</option>
+              </select>
+            </label>
           </div>
 
-          <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700" htmlFor="dob">
-                  Date of Birth
-                </label>
-                <input
-                  id="dob"
-                  type="date"
-                  required
-                  value={form.dateOfBirth}
-                  onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700" htmlFor="statedIncome">
-                  Stated Monthly Income
-                </label>
-                <input
-                  id="statedIncome"
-                  type="number"
-                  min={500}
-                  step={100}
-                  required
-                  value={form.statedMonthlyIncome}
-                  onChange={(e) => setForm({ ...form, statedMonthlyIncome: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                />
-                <div className="mt-1 text-[11px] text-slate-400">
-                  {formatCurrency(form.statedMonthlyIncome)}/mo gross
-                </div>
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700" htmlFor="vehicleBudget">
-                  Target Vehicle Budget
-                </label>
-                <input
-                  id="vehicleBudget"
-                  type="number"
-                  min={8000}
-                  max={45000}
-                  step={500}
-                  required
-                  value={form.vehicleBudget}
-                  onChange={(e) => setForm({ ...form, vehicleBudget: Number(e.target.value) })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                />
-                <div className="mt-1 text-[11px] text-slate-400">
-                  Looking around {formatCurrency(form.vehicleBudget)}
-                </div>
-              </div>
-            </div>
+          <label className="mt-3 block text-[13px] font-bold">
+            Date of birth*
+            <input
+              required
+              type="date"
+              className="cj-input mt-1 border border-[#e1e6e2]"
+              value={form.dateOfBirth}
+              onChange={(e) => setForm({ ...form, dateOfBirth: e.target.value })}
+            />
+          </label>
 
-            <div>
-              <label className="block text-xs font-bold text-slate-700" htmlFor="street">
-                Street Address
-              </label>
-              <input
-                id="street"
-                type="text"
-                required
-                value={form.address.street}
-                onChange={(e) => setForm({ ...form, address: { ...form.address, street: e.target.value } })}
-                className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-              />
-            </div>
+          <label className="mt-3 block text-[13px] font-bold">
+            Social Security Number*
+            <input
+              required
+              inputMode="numeric"
+              maxLength={4}
+              placeholder="Last 4"
+              className="cj-input mt-1 border border-[#e1e6e2] tracking-[0.25em]"
+              value={form.ssnLast4}
+              onChange={(e) => setForm({ ...form, ssnLast4: e.target.value.replace(/\D/g, "").slice(0, 4) })}
+            />
+            <span className="mt-1 block text-[12px] font-medium text-[#5c6b62]">
+              Last 4 only. This helps us verify your identity, but don’t worry, it won’t affect your credit.
+            </span>
+          </label>
 
-            <div className="grid gap-4 sm:grid-cols-3">
-              <div>
-                <label className="block text-xs font-bold text-slate-700" htmlFor="city">
-                  City
-                </label>
-                <input
-                  id="city"
-                  type="text"
-                  required
-                  value={form.address.city}
-                  onChange={(e) => setForm({ ...form, address: { ...form.address, city: e.target.value } })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700" htmlFor="state">
-                  State
-                </label>
-                <input
-                  id="state"
-                  type="text"
-                  maxLength={2}
-                  required
-                  value={form.address.state}
-                  onChange={(e) =>
-                    setForm({ ...form, address: { ...form.address, state: e.target.value.toUpperCase() } })
-                  }
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm uppercase outline-none focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-700" htmlFor="zip">
-                  ZIP Code
-                </label>
-                <input
-                  id="zip"
-                  type="text"
-                  required
-                  value={form.address.postalCode}
-                  onChange={(e) => setForm({ ...form, address: { ...form.address, postalCode: e.target.value } })}
-                  className="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm outline-none focus:border-[#08783a] focus:ring-2 focus:ring-[#14b85c]/25"
-                />
-              </div>
-            </div>
+          <label className="mt-4 flex items-start gap-2 text-[12px] leading-snug text-[#3c4a40]">
+            <input type="checkbox" defaultChecked className="mt-0.5 accent-[#14b85c]" />
+            <span>I don’t have a Social Security Number</span>
+          </label>
+          <p className="mt-3 text-[11px] leading-snug text-[#5c6b62]">
+            By submitting this form I agree and certify: the information is correct and that I am the age of majority.
+            This is a soft pre-approval and won’t change my credit score.
+          </p>
 
-            {statusMessage && (
-              <div className="flex items-center gap-3 rounded-xl border border-[#08783a]/30 bg-[#edfcf2] px-4 py-3 text-xs font-semibold text-[#0f2a1a]">
-                <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[#08783a] border-t-transparent" />
-                <span>{statusMessage}</span>
-              </div>
-            )}
-
-            {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
-                {error}
-              </div>
-            )}
-
-            {!instantMiss && (
-              <button
-                type="submit"
-                disabled={submitting}
-                className="w-full rounded-xl bg-[#14b85c] px-6 py-4 text-base font-extrabold text-[#0a1d12] shadow-md transition hover:bg-[#10a050] disabled:opacity-60"
-              >
-                {submitting ? "Checking Instant Link & LendScore V2…" : "See My Pre-Approval →"}
-              </button>
-            )}
-          </form>
-        </div>
-
-        {/* Building Consumer Report overlay state after Plaid Link closes */}
-        {buildingLinkReport && (
-          <section className="cj-card mt-8 rounded-3xl border-2 border-[#14b85c] p-8 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#edfcf2]">
-              <span className="h-7 w-7 animate-spin rounded-full border-[3px] border-[#08783a] border-t-transparent" />
-            </div>
-            <h2 className="mt-4 text-xl font-extrabold text-[#0f2a1a]">
-              Bank Connected! Retrieving Your Plaid Check Insights…
-            </h2>
-            <p className="mt-1.5 text-sm text-slate-600">
-              Generating LendScore V2 (AUTO &amp; GENERALIST), Income Insights, Cash Flow Insights, and Network
-              Insights.
+          {statusMessage && (
+            <p className="mt-4 rounded-2xl bg-[#edfcf2] px-3 py-3 text-center text-[13px] font-bold text-[#0f2a1a]">
+              {statusMessage}
             </p>
-            {pollDetail && <div className="mt-3 font-mono text-xs text-[#08783a]">{pollDetail}</div>}
-          </section>
-        )}
+          )}
+          {error && (
+            <p className="mt-4 rounded-2xl bg-[#fdecec] px-3 py-3 text-center text-[13px] font-bold text-[#9b1c1c]">{error}</p>
+          )}
 
-        {/* Instant Link Miss -> Reveal Pre-Link Messaging Panel right at the bottom of Step 07 */}
-        {instantMiss && !buildingLinkReport && (
-          <PreLinkPanel
-            persona={activePersona}
-            missCode={instantMiss.errorCode}
-            onLinkComplete={handleLinkComplete}
-          />
-        )}
-      </main>
-    </div>
+          <button type="submit" disabled={submitting} className="cj-green-btn mt-5">
+            {submitting ? "Checking…" : "See My Terms"}
+          </button>
+        </form>
+      )}
+    </PhoneShell>
   );
 }

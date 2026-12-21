@@ -1,86 +1,128 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 import { resetDemoSession } from "@/lib/api";
 
-const STEPS = [
-  { href: "/", step: "04", label: "Get Approved" },
-  { href: "/apply", step: "07", label: "Application Details" },
-  { href: "/processing", step: "08", label: "Processing" },
-  { href: "/garage", step: "09", label: "My Garage" },
-];
+export function SiteHeader() {
+  return (
+    <header className="sticky top-0 z-30 border-b border-[#edf0ee] bg-white">
+      <div className="mx-auto flex max-w-6xl items-center gap-6 px-6 py-3.5">
+        <Link href="/" className="flex shrink-0 items-center gap-2" aria-label="Cactus Jack's Auto home">
+          <img src="/brand/logo-cactus.svg" alt="" className="h-8 w-auto" />
+          <img src="/brand/logo-wordmark.svg" alt="Cactus Jack's" className="h-[18px] w-auto" />
+        </Link>
+        <nav className="hidden items-center gap-5 text-[14px] font-semibold text-[#1c1c1c] lg:flex">
+          <Link href="/#get-approved" className="hover:text-[#08783a]">
+            Get Approved
+          </Link>
+          <Link href="/#inventory" className="hover:text-[#08783a]">
+            Find a Car
+          </Link>
+          <a href="#locations" className="hover:text-[#08783a]">
+            Locations
+          </a>
+          <a href="#financing" className="hover:text-[#08783a]">
+            Finance
+          </a>
+          <a href="#reviews" className="hover:text-[#08783a]">
+            Learn More
+          </a>
+        </nav>
+        <div className="ml-auto flex items-center gap-2">
+          <a
+            href="tel:+18177696990"
+            className="hidden h-10 w-10 items-center justify-center rounded-full border border-[#e4e8e5] text-[#143026] sm:flex"
+            aria-label="Call Cactus Jack's"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+              <path d="M7 3h3l2 5-2 1a12 12 0 0 0 5 5l1-2 5 2v3c0 1-1 2-2 2C10 19 5 14 5 5c0-1 1-2 2-2Z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+            </svg>
+          </a>
+          <span className="hidden rounded-full bg-[#f3f5f4] px-4 py-2 text-[13px] font-bold text-[#1c1c1c] sm:inline">
+            Make a Payment
+          </span>
+          <Link href="/garage" className="rounded-full bg-[#143026] px-4 py-2 text-[13px] font-bold text-white">
+            My Garage
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}
 
-export function Header() {
-  const pathname = usePathname();
+export function SiteFooter() {
+  return (
+    <footer className="border-t border-[#e6ebe7] bg-white">
+      <div className="mx-auto grid max-w-6xl gap-8 px-6 py-10 sm:grid-cols-3">
+        <div>
+          <div className="flex items-center gap-2">
+            <img src="/brand/logo-cactus.svg" alt="" className="h-7 w-auto" />
+            <img src="/brand/logo-wordmark.svg" alt="Cactus Jack's" className="h-4 w-auto" />
+          </div>
+          <p className="mt-4 text-[13px] font-bold text-[#1c1c1c]">Business Hours</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[#5c6b62]">AZ: Mon–Fri 10 AM–7 PM · Sat 9 AM–6 PM</p>
+          <p className="text-[13px] leading-relaxed text-[#5c6b62]">TX: Mon–Fri 10 AM–6 PM · Sat 9 AM–5 PM</p>
+        </div>
+        <div>
+          <p className="text-[13px] font-bold text-[#1c1c1c]">Learn more</p>
+          <div className="mt-2 flex flex-col gap-1 text-[13px] text-[#3c4a40]">
+            <Link href="/">Home</Link>
+            <Link href="/#get-approved">Get Approved</Link>
+            <Link href="/#inventory">Find a Car</Link>
+            <a href="#locations">Locations</a>
+          </div>
+        </div>
+        <div className="text-[13px] text-[#5c6b62]">
+          <p>Copyright © Cactus Jack’s Auto. All rights reserved.</p>
+          <p className="mt-2">sales@cactusjacksauto.com</p>
+          <p className="mt-4 text-[12px]">Financing provided by Auto Now Financial Services, Inc.</p>
+          <p className="mt-2 text-[11px]">Unofficial Plaid Check sandbox demo. Not a live credit decision.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}
+
+export function PresenterBar({ children }: { children?: ReactNode }) {
   const router = useRouter();
-
-  const handleStartOver = async () => {
+  const startOver = async () => {
     try {
       await resetDemoSession();
     } catch {
-      // ignore
+      // best-effort sandbox reset
     }
     router.push("/");
   };
-
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0f2a1a] text-white">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5">
-        <Link href="/" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#14b85c]/20 ring-1 ring-[#14b85c]/50">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M12 3v18M12 9h3a2 2 0 0 0 2-2V5.5M12 13H9a2 2 0 0 1-2-2V9.5"
-                stroke="#14b85c"
-                strokeWidth="2.4"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </span>
-          <div className="leading-tight">
-            <div className="text-base font-extrabold tracking-tight text-white">
-              Cactus Jack&apos;s <span className="text-[#14b85c]">Auto</span>
-            </div>
-            <div className="text-[10px] font-medium tracking-wide text-white/60">
-              PLAID CHECK SANDBOX DEMO · NOT A LIVE CREDIT DECISION
-            </div>
-          </div>
-        </Link>
-
-        <nav className="hidden items-center gap-1 md:flex" aria-label="Customer journey steps">
-          {STEPS.map((item) => {
-            const active =
-              item.href === pathname ||
-              (item.href === "/apply" && pathname === "/insights");
-            return (
-              <span
-                key={item.step}
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ${
-                  active
-                    ? "bg-[#14b85c] text-[#0a1d12]"
-                    : "text-white/65"
-                }`}
-              >
-                <span className="font-mono text-[10px] opacity-80">{item.step}</span>
-                {item.label}
-              </span>
-            );
-          })}
-        </nav>
-
-        <div className="flex items-center gap-3 text-xs">
-          <span className="hidden text-white/70 xl:inline">(602) 560-8260</span>
-          <button
-            type="button"
-            onClick={handleStartOver}
-            className="rounded-lg border border-white/20 bg-white/5 px-3 py-1.5 font-semibold text-white transition hover:bg-white/15"
-          >
+    <div className="border-b border-[#d7eee0] bg-[#f4fbf6]">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-2 text-[12px] text-[#3c4a40]">
+        <span className="font-bold uppercase tracking-[0.14em] text-[#08783a]">Sandbox</span>
+        <div className="flex flex-wrap items-center gap-2">
+          {children}
+          <button type="button" onClick={startOver} className="font-bold text-[#0f2a1a] underline">
             Start over
           </button>
         </div>
       </div>
-    </header>
+    </div>
+  );
+}
+
+export function PhoneShell({ children, presenter }: { children: ReactNode; presenter?: ReactNode }) {
+  return (
+    <div className="min-h-screen bg-white">
+      {presenter}
+      <SiteHeader />
+      {children}
+      <SiteFooter />
+    </div>
+  );
+}
+
+export function SiteChrome({ children, presenter }: { children: ReactNode; presenter?: ReactNode }) {
+  return (
+    <PhoneShell presenter={presenter}>{children}</PhoneShell>
   );
 }

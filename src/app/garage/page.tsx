@@ -2,27 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { Header } from "@/components/brand/Header";
-import { LendScorePanel } from "@/components/insights/LendScoreCard";
-import { InsightsShowcase } from "@/components/insights/InsightsShowcase";
-import { fetchCurrentSession, resetDemoSession } from "@/lib/api";
+import { PhoneShell } from "@/components/brand/Header";
+import { fetchCurrentSession } from "@/lib/api";
 import { buildAutoOffer } from "@/lib/offer";
-import { SAMPLE_INVENTORY } from "@/lib/inventory";
-import { formatCurrency, formatNumber, formatPercent } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import type { CurrentSessionResponse } from "@/lib/types";
 
 export default function MyGaragePage() {
-  const router = useRouter();
   const [session, setSession] = useState<CurrentSessionResponse | null>(null);
   const [loading, setLoading] = useState(true);
-  const [showInsightsDrawer, setShowInsightsDrawer] = useState(false);
+  const [down, setDown] = useState(1500);
 
   useEffect(() => {
     let cancelled = false;
     fetchCurrentSession()
       .then((data) => {
-        if (!cancelled) setSession(data);
+        if (cancelled) return;
+        setSession(data);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -41,275 +37,141 @@ export default function MyGaragePage() {
     );
   }, [session]);
 
-  const handleRunAnother = async () => {
-    await resetDemoSession().catch(() => {});
-    router.push("/");
-  };
+  useEffect(() => {
+    if (decision && decision.tier !== "declined" && decision.downPayment > 0) {
+      setDown(decision.downPayment);
+    }
+  }, [decision]);
+
+  const first = session?.applicant?.firstName || "there";
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#f5f7f5]">
-        <Header />
-        <main className="mx-auto max-w-5xl px-5 py-12">
-          <div className="cj-card rounded-3xl p-10 text-center text-sm text-slate-600">Loading My Garage…</div>
-        </main>
-      </div>
+      <PhoneShell>
+        <p className="px-6 py-16 text-center text-sm text-[#5c6b62]">Opening My Garage…</p>
+      </PhoneShell>
     );
   }
 
   if (!session?.report || !decision) {
     return (
-      <div className="min-h-screen bg-[#f5f7f5]">
-        <Header />
-        <main className="mx-auto max-w-3xl px-5 py-12">
-          <div className="cj-card rounded-3xl p-8 text-center">
-            <h1 className="text-2xl font-extrabold text-[#0f2a1a]">My Garage is Empty</h1>
-            <p className="mt-2 text-sm text-slate-600">
-              Start an application on Step 04 to see Instant Link or Plaid Link decisioning in action.
-            </p>
-            <Link
-              href="/"
-              className="mt-5 inline-block rounded-xl bg-[#14b85c] px-6 py-3 text-sm font-extrabold text-[#0a1d12]"
-            >
-              Start Step 04 Get Approved →
-            </Link>
-          </div>
+      <PhoneShell>
+        <main className="px-6 py-16 text-center">
+          <h1 className="text-[28px] font-extrabold">My Garage is empty</h1>
+          <p className="mt-2 text-[14px] text-[#5c6b62]">Get approved on the homepage to see your buying power.</p>
+          <Link href="/" className="cj-green-btn mt-6">
+            Get Approved
+          </Link>
         </main>
-      </div>
+      </PhoneShell>
     );
   }
 
-  const isInstant = session.flowPath === "instant_hit";
-  const matchedVehicles =
-    decision.tier === "declined"
-      ? []
-      : SAMPLE_INVENTORY.filter((car) => car.price <= decision.buyingPower);
+  if (decision.tier === "declined") {
+    return (
+      <PhoneShell>
+        <main className="px-6 pb-12 pt-10 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f6e7a8] text-2xl font-black">
+            !
+          </div>
+          <h1 className="mt-6 text-[30px] font-extrabold leading-tight">We can&apos;t pre-approve you online right now</h1>
+          <p className="mt-3 text-[15px] leading-snug text-[#5c6b62]">
+            Thanks for applying, {first}. Based on what we have, we can&apos;t give you an online pre-approval today.
+            That isn&apos;t the end of the road. Our specialists work with all kinds of credit every day, and they&apos;d
+            like to talk through your options.
+          </p>
+          <a href="tel:+16025608260" className="cj-green-btn mt-8">
+            Talk to a Specialist
+          </a>
+          <p className="mt-4 text-[14px] font-bold underline">Find a Store</p>
+          <p className="mt-8 text-[12px] text-[#8b948e]">
+            LendScore V2 AUTO {decision.autoScore ?? "—"} · GENERALIST {decision.generalistScore ?? "—"}
+          </p>
+        </main>
+      </PhoneShell>
+    );
+  }
+
+  const buyingPower = Math.max(8000, decision.buyingPower - decision.downPayment + down);
+  const linked = session.flowPath === "link_miss";
 
   return (
-    <div className="min-h-screen bg-[#f5f7f5]">
-      <Header />
-
-      <main className="mx-auto max-w-5xl px-5 py-8 sm:py-10">
-        {/* Step 09 My Garage Hero */}
-        <section
-          className={`rounded-3xl p-6 text-white shadow-xl sm:p-8 ${
-            decision.tier === "declined"
-              ? "bg-gradient-to-br from-slate-900 via-slate-800 to-rose-950"
-              : "cj-hero"
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-white/15 px-3 py-1 font-mono text-[11px] font-bold">
-                STEP 09 · MY GARAGE
-              </span>
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${
-                  isInstant
-                    ? "bg-[#14b85c] text-[#0a1d12]"
-                    : "bg-sky-400/20 text-sky-200 ring-1 ring-sky-300/40"
-                }`}
-              >
-                {isInstant
-                  ? "Plaid Instant Link Hit · Zero Bank Login"
-                  : "Plaid Link + Verified Income, Cash Flow & Network Insights"}
-              </span>
-            </div>
-            <span className="text-xs text-white/75">
-              Applicant: {session.applicant?.firstName} {session.applicant?.lastName} ({session.applicant?.ssnMasked})
-            </span>
+    <PhoneShell>
+      <main className="mx-auto max-w-5xl px-6 py-10">
+        <section className="relative overflow-hidden bg-[#2fbf6a] px-5 pb-5 pt-6 text-white">
+          <div className="pointer-events-none absolute inset-0 opacity-70">
+            {["left-6 top-4", "right-10 top-6", "left-16 top-16", "right-6 top-20"].map((pos) => (
+              <span key={pos} className={`absolute ${pos} h-1.5 w-1.5 rounded-full bg-[#f5c84b]`} />
+            ))}
           </div>
-
-          <div className="mt-5">
-            <div className="text-xs font-bold uppercase tracking-wider text-[#83e8af]">{decision.badge}</div>
-            <h1 className="mt-1 text-3xl font-extrabold tracking-tight sm:text-4xl">{decision.headline}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/80">{decision.subheadline}</p>
-          </div>
-
-          {decision.tier !== "declined" ? (
-            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/70">Buying Power</div>
-                <div className="mt-1 text-3xl font-extrabold text-[#14b85c]">
-                  {formatCurrency(decision.buyingPower)}
-                </div>
-                <div className="mt-0.5 text-[11px] text-white/65">Max vehicle price</div>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/70">Est. Down Payment</div>
-                <div className="mt-1 text-3xl font-extrabold text-white">{formatCurrency(decision.downPayment)}</div>
-                <div className="mt-0.5 text-[11px] text-white/65">Illustrative down</div>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/70">Est. Monthly</div>
-                <div className="mt-1 text-3xl font-extrabold text-white">
-                  {formatCurrency(decision.estMonthlyPayment)}
-                  <span className="text-sm font-semibold text-white/70">/mo</span>
-                </div>
-                <div className="mt-0.5 text-[11px] text-white/65">
-                  {decision.termMonths} mo · {formatPercent(decision.aprPercent)} illustrative APR
-                </div>
-              </div>
-              <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-white/70">
-                  Primary Decision Score
-                </div>
-                <div className="mt-1 text-3xl font-extrabold text-white">
-                  {decision.primaryScore != null ? decision.primaryScore.toLocaleString() : "—"}
-                </div>
-                <div className="mt-0.5 text-[11px] text-white/65">
-                  LendScore V2 ({decision.primaryVariantUsed})
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div className="mt-6 rounded-2xl border border-white/15 bg-white/10 p-5">
-              <div className="text-sm font-bold text-white">Recommended Next Steps in Cactus Jack&apos;s Journey</div>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs text-white/80">
-                <li>Invite a co-buyer (Customer Journey frames 18 &amp; 27–29) to strengthen combined cash flow.</li>
-                <li>Consider a lower-priced vehicle or higher down payment to improve payment-to-income ratio.</li>
-              </ul>
-            </div>
-          )}
-
-          {/* Next-step preview actions from Step 09 */}
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            {decision.tier !== "declined" && (
-              <>
-                <span className="rounded-xl bg-[#14b85c] px-5 py-2.5 text-xs font-extrabold text-[#0a1d12]">
-                  Schedule a Store Visit (Next Journey Step · Out of Demo Scope)
-                </span>
-                {isInstant ? (
-                  <span className="rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-xs font-semibold text-white">
-                    Finalize Approval · ID Check
-                  </span>
-                ) : (
-                  <span className="rounded-xl border border-[#14b85c]/50 bg-[#14b85c]/15 px-4 py-2.5 text-xs font-semibold text-[#83e8af]">
-                    ✓ Income Already Verified via Plaid Link
-                  </span>
-                )}
-              </>
-            )}
-            <button
-              type="button"
-              onClick={handleRunAnother}
-              className="ml-auto rounded-xl border border-white/25 bg-white/5 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-white/15"
-            >
-              Run another persona →
-            </button>
-          </div>
+          <p className="text-[15px] font-semibold">Congratulations, {first}!</p>
+          <h1 className="mt-1 text-[28px] font-extrabold leading-tight">
+            You&apos;re pre-approved! Check out your buying power and see your next steps below.
+          </h1>
         </section>
 
-        {/* Underwriting / LendScore V2 Decisioning Breakdown */}
-        <section className="mt-8">
-          <div className="flex flex-wrap items-end justify-between gap-2">
+        <section className="px-5 pt-5">
+          <p className="text-center text-[15px] font-extrabold">Drag to see how your down payment changes your buying power</p>
+          <input
+            type="range"
+            min={500}
+            max={6000}
+            step={100}
+            value={down}
+            onChange={(e) => setDown(Number(e.target.value))}
+            className="mt-4 w-full accent-[#14b85c]"
+            aria-label="Down payment"
+          />
+          <div className="mt-1 flex justify-between text-[12px] text-[#8b948e]">
+            <span>$500</span>
+            <span>$6,000</span>
+          </div>
+          <div className="mt-4 grid grid-cols-2 gap-3 text-center">
             <div>
-              <span className="text-xs font-bold uppercase tracking-wider text-[#08783a]">
-                Underwriting Decisioning Inputs
-              </span>
-              <h2 className="mt-0.5 text-xl font-extrabold text-[#0f2a1a]">
-                Plaid LendScore V2 · AUTO &amp; GENERALIST
-              </h2>
+              <div className="text-[12px] text-[#5c6b62]">Your Down Payment</div>
+              <div className="text-[22px] font-extrabold">{formatCurrency(down)}</div>
             </div>
-            <span className="text-xs text-slate-500">
-              1700+ Prime Approve · 1400–1699 Adjusted Terms · &lt;1400 Not Approved
-            </span>
+            <div>
+              <div className="text-[12px] text-[#5c6b62]">Buying Power</div>
+              <div className="text-[22px] font-extrabold text-[#14b85c]">{formatCurrency(buyingPower)}</div>
+            </div>
           </div>
-
-          <div className="mt-4">
-            <LendScorePanel lendScore={session.report.lendScore} />
-          </div>
+          <p className="mt-2 text-center text-[11px] text-[#8b948e]">
+            From LendScore V2 AUTO {decision.autoScore ?? "—"} and GENERALIST {decision.generalistScore ?? "—"}
+          </p>
         </section>
 
-        {/* If Link path, allow expanding full Income, Cash Flow & Network Insights right on My Garage */}
-        {!isInstant && (
-          <section className="mt-8">
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#08783a]/25 bg-white px-5 py-4">
-              <div>
-                <div className="text-sm font-extrabold text-[#0f2a1a]">
-                  Income Insights, Cash Flow Insights &amp; Network Insights
-                </div>
-                <div className="text-xs text-slate-500">
-                  Returned from Plaid Link (scope: CLIENT_USER) — verified monthly income:{" "}
-                  <strong className="text-[#0f2a1a]">{formatCurrency(decision.verifiedMonthlyIncome)}</strong>
-                </div>
-              </div>
-              <div className="flex items-center gap-3">
-                <Link
-                  href="/insights"
-                  className="text-xs font-bold text-[#08783a] hover:underline"
-                >
-                  Open full Insights page
-                </Link>
-                <button
-                  type="button"
-                  onClick={() => setShowInsightsDrawer((v) => !v)}
-                  className="rounded-xl bg-[#0f2a1a] px-4 py-2 text-xs font-bold text-[#14b85c]"
-                >
-                  {showInsightsDrawer ? "Hide insights" : "Inspect insights here"}
-                </button>
-              </div>
-            </div>
+        <section className="mx-4 mt-5 rounded-3xl bg-[#0f2a1a] p-4 text-white">
+          <p className="text-[12px] font-bold text-[#8dcea8]">Step 1: Schedule Your Visit</p>
+          <p className="mt-1 text-[14px] leading-snug text-white/85">Lock in a time to pick up your new ride!</p>
+          <Link href="/schedule" className="mt-3 flex w-full items-center justify-center rounded-full bg-[#2fbf6a] py-3 text-[15px] font-extrabold">
+            Pick a day and time
+          </Link>
+        </section>
 
-            {showInsightsDrawer && (
-              <div className="mt-4">
-                <InsightsShowcase
-                  report={session.report}
-                  statedMonthlyIncome={session.applicant?.statedMonthlyIncome}
-                  compact
-                />
-              </div>
-            )}
-          </section>
-        )}
-
-        {/* Matching Showroom Vehicles (when approved) */}
-        {matchedVehicles.length > 0 && (
-          <section className="mt-8">
-            <div className="flex items-end justify-between">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-[#08783a]">
-                  Ready to Test Drive
-                </span>
-                <h2 className="mt-0.5 text-xl font-extrabold text-[#0f2a1a]">
-                  Vehicles within your {formatCurrency(decision.buyingPower)} buying power
-                </h2>
-              </div>
-            </div>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {matchedVehicles.map((car) => (
-                <div key={car.id} className="cj-card overflow-hidden rounded-2xl">
-                  <div className={`flex h-28 flex-col justify-between bg-gradient-to-br ${car.accent} p-4 text-white`}>
-                    <span className="w-fit rounded-full bg-[#14b85c] px-2.5 py-0.5 text-[10px] font-extrabold text-[#0a1d12]">
-                      Fits Your Approval
-                    </span>
-                    <div className="text-base font-extrabold">
-                      {car.year} {car.make} {car.model} {car.trim}
-                    </div>
-                  </div>
-                  <div className="p-4">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-lg font-extrabold text-[#0f2a1a]">{formatCurrency(car.price)}</span>
-                      <span className="text-xs font-semibold text-[#08783a]">
-                        Down from {formatCurrency(decision.downPayment)}
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>{formatNumber(car.mileage)} mi</span>
-                      <span>{car.location}</span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <p className="mt-8 text-center text-[11px] text-slate-400">
-          Illustrative offer terms generated for Plaid Sandbox demonstration purposes only. Not a live credit decision
-          or official Cactus Jack&apos;s Auto application.
-        </p>
+        <section className="mx-4 mt-3 rounded-3xl border border-[#e6ebe7] p-4">
+          <p className="text-[12px] font-bold text-[#5c6b62]">Step 2: Finalize your approval</p>
+          <p className="mt-1 text-[14px] text-[#3c4a40]">Two short steps. Do them now and spend less time at the dealership.</p>
+          <ol className="mt-3 space-y-3 text-[13px]">
+            <li>
+              <div className="font-extrabold">1. Upload your documents</div>
+              <p className="text-[#5c6b62]">Your ID and latest pay stub. We check them securely with Persona.</p>
+            </li>
+            <li>
+              <div className="font-extrabold">2. Answer a few final questions</div>
+              <p className="text-[#5c6b62]">Co-buyer, income, the car you want, trade-in.</p>
+            </li>
+          </ol>
+          {linked && (
+            <p className="mt-3 rounded-2xl bg-[#edfcf2] px-3 py-2 text-[12px] font-bold text-[#04581a]">
+              Income is already verified with Plaid. Pay stubs aren&apos;t needed for this application.
+            </p>
+          )}
+          <Link href={linked ? "/insights" : "/finalize"} className="cj-green-btn mt-4">
+            Finalize My Approval
+          </Link>
+        </section>
       </main>
-    </div>
+    </PhoneShell>
   );
 }
