@@ -1,0 +1,19 @@
+run = "bash scripts/start-replit.sh"
+entrypoint = "README.md"
+hidden = [".env", "user_data.json", ".next", "node_modules"]
+
+[nix]
+channel = "stable-24_05"
+
+[env]
+NODE_ENV = "production"
+PLAID_ENV = "sandbox"
+APP_PORT = "3061"
+
+[deployment]
+build = ["sh", "-c", "npm install && npm run build"]
+run = ["bash", "scripts/start-replit.sh"]
+
+[[ports]]
+localPort = 3000
+externalPort = 80

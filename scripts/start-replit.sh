@@ -15,10 +15,13 @@ if [[ -z "${WEBHOOK_URL:-}" && -n "${REPLIT_DEV_DOMAIN:-}" ]]; then
   export WEBHOOK_URL="https://${REPLIT_DEV_DOMAIN}/server/receive_webhook"
 fi
 
-if [[ ! -d .next ]]; then
-  echo "Building Next.js…"
-  npm run build
+if [[ ! -d node_modules ]]; then
+  npm install
 fi
+
+COMMIT="$(git rev-parse --short HEAD 2>/dev/null || echo "unknown")"
+echo "Building Next.js from commit ${COMMIT}…"
+npm run build
 
 npx concurrently --kill-others-on-fail --names "UI,API" --prefix-colors "blue,magenta" \
   "npx next start -H 0.0.0.0 -p ${PORT}" \
