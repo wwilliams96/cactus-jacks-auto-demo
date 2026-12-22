@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { PhoneShell, PresenterBar } from "@/components/brand/Header";
+import { PhoneShell } from "@/components/brand/Header";
 import { createPlaidUser, runInstantLink, STEP04_STORAGE_KEY } from "@/lib/api";
 import { findPersona, PERSONAS, type SandboxPersona } from "@/lib/personas";
 import type { ApplicantFormData, Step04Draft } from "@/lib/types";
@@ -85,7 +85,7 @@ export default function ApplyDetailsPage() {
       await createPlaidUser({ ...form, ssnLast4: last4 });
       const instant = await runInstantLink();
       if (instant.matched) {
-        router.push("/processing");
+        router.push("/insights");
         return;
       }
       router.push("/connect");
@@ -101,22 +101,18 @@ export default function ApplyDetailsPage() {
 
   return (
     <PhoneShell
-      presenter={
-        <PresenterBar>
-          {PERSONAS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => applyPersona(item)}
-              className={`rounded-full px-2 py-0.5 font-bold ${
-                persona.id === item.id ? "bg-[#0f2a1a] text-white" : "bg-white text-[#0f2a1a]"
-              }`}
-            >
-              {item.shortLabel.split(" ")[0]}
-            </button>
-          ))}
-        </PresenterBar>
-      }
+      tools={PERSONAS.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => applyPersona(item)}
+          className={`rounded-full px-2 py-0.5 font-bold ${
+            persona.id === item.id ? "bg-[#0f2a1a] text-white" : "bg-white text-[#0f2a1a]"
+          }`}
+        >
+          {item.shortLabel.split(" ")[0]}
+        </button>
+      ))}
     >
       {!ready ? (
         <div className="px-6 py-16 text-center text-sm text-[#5c6b62]">Loading your application…</div>

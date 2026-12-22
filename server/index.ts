@@ -7,6 +7,7 @@ import usersRouter from "./routes/users.js";
 import tokensRouter from "./routes/tokens.js";
 import reportsRouter from "./routes/reports.js";
 import eventsRouter, { notifyReportReady } from "./routes/events.js";
+import idvRouter from "./routes/idv.js";
 import { applyReplitWebhookUrl, normalizeWebhookUrl, receiveWebhook } from "./receiveWebhook.js";
 
 applyReplitWebhookUrl();
@@ -34,6 +35,7 @@ app.use("/server/users", usersRouter);
 app.use("/server/tokens", tokensRouter);
 app.use("/server/reports", reportsRouter);
 app.use("/server/events", eventsRouter);
+app.use("/server/idv", idvRouter);
 app.post("/server/receive_webhook", receiveWebhook);
 
 app.post("/internal/report-ready", async (req, res) => {

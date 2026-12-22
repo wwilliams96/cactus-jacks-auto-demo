@@ -14,12 +14,15 @@ export type SandboxPersona = {
 
 export const INSTANT_LINK_MATCH_PHONE = "+14155550011";
 
+/** Sandbox Identity Verification always accepts this SMS code. */
+export const IDV_SMS_CODE = "11111";
+
 export function isInstantLinkMatchPhone(phone?: string | null) {
   return (phone ?? "").replace(/\D/g, "") === "14155550011";
 }
 
 export const SANDBOX_LINK_HINT =
-  "In Plaid Link, pick First Platypus Bank (non-OAuth). Choose 'Add a new account' if saved accounts appear, ignore the user_good helper, and enter the persona username below. Password is any value except Sam Rivera, which is {}.";
+  "In Plaid Link, pick First Platypus Bank (non-OAuth). Choose Add a new account if saved accounts appear, ignore the user_good helper, and use the username below. Password is pass_good, except Sam Rivera, which is {}.";
 
 export const PERSONAS: SandboxPersona[] = [
   {
@@ -30,7 +33,7 @@ export const PERSONAS: SandboxPersona[] = [
     pathSummary: "Plaid Network match (+1 415 555 0011) · No bank login",
     expectedPath: "instant_hit",
     username: "user_credit_profile_excellent",
-    password: "any",
+    password: "pass_good",
     applicant: {
       firstName: "Maya",
       lastName: "Chen",
@@ -58,7 +61,7 @@ export const PERSONAS: SandboxPersona[] = [
     pathSummary: "Network miss · Connects bank · Gig / mixed income",
     expectedPath: "link_miss",
     username: "user_credit_profile_good",
-    password: "any",
+    password: "pass_good",
     applicant: {
       firstName: "Jordan",
       lastName: "Ellis",
@@ -114,7 +117,7 @@ export const PERSONAS: SandboxPersona[] = [
     pathSummary: "Network miss · Connects bank · Distressed cash flow",
     expectedPath: "link_miss",
     username: "user_credit_profile_poor",
-    password: "any",
+    password: "pass_good",
     applicant: {
       firstName: "Alex",
       lastName: "Nguyen",

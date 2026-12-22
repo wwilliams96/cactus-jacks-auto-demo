@@ -105,6 +105,23 @@ export type LinkStatusResponse =
       error: string;
     };
 
+export type IdvStep = {
+  name: string;
+  status: string;
+};
+
+export type IdvSummary = {
+  id: string;
+  status: string;
+  steps: IdvStep[];
+  name: string | null;
+  dateOfBirth: string | null;
+  phoneNumber: string | null;
+  email: string | null;
+  address: string | null;
+  ssnLast4: string | null;
+};
+
 export type CurrentSessionResponse = {
   hasUser: boolean;
   plaidUserId: string | null;
@@ -112,6 +129,7 @@ export type CurrentSessionResponse = {
   reportReady: boolean;
   applicant: Omit<ApplicantFormData, "ssnLast4"> & { ssnMasked: string } | null;
   report: ConsumerReportView | null;
+  idv: IdvSummary | null;
 };
 
 export type InspectorEvent = {

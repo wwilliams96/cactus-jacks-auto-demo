@@ -171,40 +171,8 @@ export function PreLinkPanel({ persona, onLinkComplete }: PreLinkPanelProps) {
           >
             {loadingToken ? "Preparing secure Plaid Link…" : "Link your bank instantly"}
           </button>
-        </div>
 
-        {/* Right: Presenter / Sandbox Guide */}
-        <div className="flex flex-col justify-between rounded-2xl border border-slate-200 bg-slate-50/80 p-5 lg:col-span-5">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-[#0f2a1a]">
-                Products Requested via Link
-              </span>
-              <span className="rounded bg-[#0f2a1a] px-2 py-0.5 font-mono text-[10px] text-[#14b85c]">
-                CLIENT_USER
-              </span>
-            </div>
-            <ul className="mt-3 space-y-2 text-xs text-slate-700">
-              <li className="flex items-center justify-between rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/80">
-                <span className="font-semibold">LendScore V2</span>
-                <span className="font-mono text-[11px] text-[#08783a]">AUTO + GENERALIST</span>
-              </li>
-              <li className="flex items-center justify-between rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/80">
-                <span className="font-semibold">Income Insights</span>
-                <span className="font-mono text-[11px] text-slate-500">V2 · Replaces paystubs</span>
-              </li>
-              <li className="flex items-center justify-between rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/80">
-                <span className="font-semibold">Cash Flow Insights</span>
-                <span className="font-mono text-[11px] text-slate-500">Balances &amp; volatility</span>
-              </li>
-              <li className="flex items-center justify-between rounded-lg bg-white px-3 py-2 ring-1 ring-slate-200/80">
-                <span className="font-semibold">Network Insights</span>
-                <span className="font-mono text-[11px] text-slate-500">Lending &amp; BNPL signals</span>
-              </li>
-            </ul>
-          </div>
-
-          <div className="mt-5 rounded-xl border border-emerald-900/15 bg-white p-4">
+          <div className="mt-5 rounded-xl border border-emerald-900/15 bg-slate-50 p-4">
             <button
               type="button"
               onClick={() => setShowSandboxHint((v) => !v)}

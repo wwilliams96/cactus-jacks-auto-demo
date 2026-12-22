@@ -44,7 +44,7 @@ export default function InsightsPage() {
           <div className="cj-card rounded-3xl p-8 text-center">
             <h1 className="text-xl font-extrabold text-[#0f2a1a]">No Linked Consumer Report Yet</h1>
             <p className="mt-2 text-sm text-slate-600">
-              {error ?? "Complete Step 07 and connect a bank through Plaid Link to inspect returned insights."}
+              {error ?? "Finish the application so Plaid can return LendScore, income, cash flow, and fraud signals."}
             </p>
             <Link
               href="/"
@@ -59,12 +59,12 @@ export default function InsightsPage() {
           <>
             {/* Banner */}
             <div className="rounded-3xl bg-[#2fbf6a] p-5 text-white">
-              <p className="text-[13px] font-bold">Income verified</p>
+              <p className="text-[13px] font-bold">Products returned</p>
               <h1 className="mt-1 text-[26px] font-extrabold leading-tight">
-                {session.applicant?.firstName ?? "You"}, your bank covered the pay stub.
+                {session.applicant?.firstName ?? "You"}, here is what Plaid sent back.
               </h1>
               <p className="mt-2 text-[14px] leading-snug text-white/90">
-                Plaid returned income, cash flow, and network insights plus LendScore. That replaces the document upload.
+                LendScore, income, cash flow, and fraud signals from this file. The identity check itself opens after the visit is booked.
               </p>
               <button type="button" onClick={() => router.push("/processing")} className="mt-4 w-full rounded-full bg-[#111] py-3 text-[15px] font-extrabold">
                 See my terms
@@ -86,6 +86,7 @@ export default function InsightsPage() {
               <InsightsShowcase
                 report={session.report}
                 statedMonthlyIncome={session.applicant?.statedMonthlyIncome}
+                idv={session.idv}
               />
             </div>
 

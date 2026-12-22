@@ -58,7 +58,7 @@ export default function ConnectPage() {
         const res = await checkLinkReportStatus();
         if (res.status === "ready") {
           stop();
-          router.push("/processing");
+          router.push("/insights");
           return;
         }
         if (res.status === "failed") {

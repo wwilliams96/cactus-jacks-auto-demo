@@ -89,10 +89,12 @@ export default function SchedulePage() {
               </button>
             </section>
             <section className="mt-4">
-              <p className="text-[14px] font-extrabold">Next Step: Finalize your approval</p>
-              <p className="mt-1 text-[13px] text-[#5c6b62]">Two short steps. Do them now and spend less time at the dealership.</p>
-              <Link href="/garage" className="cj-green-btn mt-4">
-                Back to My Garage
+              <p className="text-[14px] font-extrabold">Next: Confirm your identity</p>
+              <p className="mt-1 text-[13px] text-[#5c6b62]">
+                A short phone, ID, and fraud check so you spend less time at the store.
+              </p>
+              <Link href="/verify" className="cj-green-btn mt-4">
+                Verify your identity
               </Link>
             </section>
           </>

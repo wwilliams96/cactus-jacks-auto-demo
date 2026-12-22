@@ -1,6 +1,7 @@
 import type {
   ApplicantFormData,
   CurrentSessionResponse,
+  IdvSummary,
   InstantCheckResponse,
   LinkStatusResponse,
 } from "./types";
@@ -8,6 +9,8 @@ import type {
 export const INSPECTOR_REFRESH_EVENT = "cj-inspector-refresh";
 export const INSPECTOR_CLEAR_EVENT = "cj-inspector-clear";
 export const STEP04_STORAGE_KEY = "cj_step04_draft";
+export const IDV_TOKEN_KEY = "cj.idvLinkToken";
+export const IDV_SELFIE_SEEN = "cj.idvSelfieSeen";
 
 export function notifyInspectorRefresh() {
   if (typeof window !== "undefined") {
@@ -73,9 +76,22 @@ export async function fetchCurrentSession() {
   });
 }
 
+export async function createIdvLinkToken() {
+  return apiJson<{ linkToken: string }>("/server/idv/link_token", { method: "POST" });
+}
+
+export async function completeIdv(identityVerificationId: string) {
+  return apiJson<{ status: string; verified: boolean; selfieSkipped: boolean; idv: IdvSummary }>(
+    "/server/idv/complete",
+    { method: "POST", body: JSON.stringify({ identityVerificationId }) },
+  );
+}
+
 export async function resetDemoSession() {
   if (typeof window !== "undefined") {
     window.sessionStorage.removeItem(STEP04_STORAGE_KEY);
+    window.sessionStorage.removeItem(IDV_TOKEN_KEY);
+    window.sessionStorage.removeItem(IDV_SELFIE_SEEN);
   }
   const res = await apiJson<{ status: string }>("/server/users/reset", {
     method: "POST",

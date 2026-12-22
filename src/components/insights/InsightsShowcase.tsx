@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ConsumerReportView } from "@/lib/types";
+import type { ConsumerReportView, IdvSummary } from "@/lib/types";
 import { formatAttributeLabel, formatAttributeValue, formatCurrency } from "@/lib/format";
 import { LendScorePanel } from "./LendScoreCard";
 
@@ -17,6 +17,9 @@ const CASHFLOW_PRIORITY = [
 ];
 
 const NETWORK_PRIORITY = [
+  "plaid_conn_user_days_since_first_conn_bnpl_primary",
+  "plaid_conn_user_days_since_first_conn_auto_loan_primary",
+  "plaid_conn_user_days_since_first_conn_banking_primary",
   "plaid_conn_user_days_since_first_conn_all",
   "plaid_conn_user_lifetime_lending_count",
   "plaid_conn_user_active_lending_count_90d",
@@ -24,6 +27,25 @@ const NETWORK_PRIORITY = [
   "num_bnpl_apps",
   "num_cash_advance_apps",
 ];
+
+const FRAUD_KEY = /nsf|overdraft|late_fee|cash_advance|lending|bnpl|negative|fraud/i;
+
+function fraudSignals(report: ConsumerReportView) {
+  const rows: { key: string; value: unknown; source: string }[] = [];
+  const sources: Array<[string, Record<string, unknown> | undefined]> = [
+    ["Cash flow", report.cashflowInsights?.attributes],
+    ["Network", report.networkInsights?.attributes],
+  ];
+  for (const [source, attributes] of sources) {
+    if (!attributes) continue;
+    for (const [key, value] of Object.entries(attributes)) {
+      if (!FRAUD_KEY.test(key) || value == null || typeof value === "object") continue;
+      rows.push({ key, value, source });
+      if (rows.length >= 6) return rows;
+    }
+  }
+  return rows;
+}
 
 function pickHighlights(attrs: Record<string, unknown>, priority: string[], max = 6) {
   const entries = Object.entries(attrs).filter(([, value]) => value !== null && value !== undefined && typeof value !== "object");
@@ -135,10 +157,12 @@ function AttributePanel({
 export function InsightsShowcase({
   report,
   statedMonthlyIncome,
+  idv = null,
   compact = false,
 }: {
   report: ConsumerReportView;
   statedMonthlyIncome?: number;
+  idv?: IdvSummary | null;
   compact?: boolean;
 }) {
   const income = report.incomeInsights;
@@ -263,6 +287,74 @@ export function InsightsShowcase({
           attributes={report.networkInsights.attributes}
           priority={NETWORK_PRIORITY}
         />
+      )}
+
+      <FraudPanel report={report} idv={idv} />
+    </div>
+  );
+}
+
+function identityStepLabel(status: string) {
+  if (status === "success" || status === "manually_approved") return "Passed";
+  if (status === "failed" || status === "manually_rejected") return "Failed";
+  if (status === "skipped" || status === "not_applicable") return "Skipped";
+  return status.replace(/_/g, " ");
+}
+
+const IDV_LABELS: Record<string, string> = {
+  verify_sms: "Phone",
+  kyc_check: "Data source",
+  documentary_verification: "Document",
+  selfie_check: "Selfie",
+  watchlist_screening: "Watchlist",
+  risk_check: "Fraud risk",
+};
+
+function FraudPanel({ report, idv }: { report: ConsumerReportView; idv: IdvSummary | null }) {
+  const signals = fraudSignals(report);
+  const verified = idv?.status === "success";
+  return (
+    <div className="cj-card rounded-2xl p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="text-lg font-extrabold text-[#0f2a1a]">Fraud</h3>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Cash-flow and network risk signals from this file, plus the identity check after the visit is booked.
+          </p>
+        </div>
+        <span className="rounded-full bg-[#edfcf2] px-2.5 py-1 text-[11px] font-bold text-[#08783a]">
+          {verified ? "Identity verified" : idv ? idv.status.replace(/_/g, " ") : "Identity check after booking"}
+        </span>
+      </div>
+      {report.warnings.length > 0 && (
+        <p className="mt-4 rounded-xl bg-amber-50 px-3 py-2 text-sm text-amber-950">
+          {report.warnings.join(", ").replace(/_/g, " ")}
+        </p>
+      )}
+      {signals.length > 0 ? (
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {signals.map((signal) => (
+            <div key={signal.key} className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
+              <div className="text-[11px] font-medium text-slate-500">{formatAttributeLabel(signal.key)}</div>
+              <div className="mt-1 text-lg font-extrabold text-[#0f2a1a]">
+                {formatAttributeValue(signal.key, signal.value)}
+              </div>
+              <div className="mt-0.5 text-[10px] uppercase tracking-wide text-slate-400">{signal.source}</div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-slate-500">No fraud signals were flagged on the cash-flow or network attributes.</p>
+      )}
+      {idv && idv.steps.length > 0 && (
+        <ul className="mt-4 divide-y divide-slate-100 rounded-xl border border-slate-200">
+          {idv.steps.map((step) => (
+            <li key={step.name} className="flex items-center justify-between px-3 py-2 text-sm">
+              <span className="font-semibold text-[#0f2a1a]">{IDV_LABELS[step.name] ?? step.name}</span>
+              <span className="text-slate-500">{identityStepLabel(step.status)}</span>
+            </li>
+          ))}
+        </ul>
       )}
     </div>
   );

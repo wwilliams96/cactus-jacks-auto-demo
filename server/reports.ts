@@ -29,14 +29,12 @@ export const INSTANT_LINK_PRODUCTS = [
     version: "V2",
     options: { variants: ["GENERALIST", "AUTO"] },
   },
+  { product: "cra_income_insights", version: "V2" },
+  { product: "cra_cashflow_insights", version: "V2" },
+  { product: "cra_network_insights", version: "V2" },
 ];
 
-export const LINK_TOP_LEVEL_PRODUCTS = [
-  "cra_lend_score",
-  "cra_income_insights",
-  "cra_cashflow_insights",
-  "cra_network_insights",
-];
+export const LINK_TOP_LEVEL_PRODUCTS = ["cra_base_report", "cra_income_insights"];
 
 export function linkReportProducts(insightsVersion: "V2" | "V1") {
   return [
@@ -58,6 +56,11 @@ export function linkReportProducts(insightsVersion: "V2" | "V1") {
       version: insightsVersion,
     },
   ];
+}
+
+/** Stored-report reads reject generation options. Instant Link (no report_id) still sends them. */
+export function reportRetrievalProducts(insightsVersion: "V2" | "V1") {
+  return linkReportProducts(insightsVersion).map(({ product, version }) => ({ product, version }));
 }
 
 export function isInstantMiss(code?: string) {

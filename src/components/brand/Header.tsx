@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { resetDemoSession } from "@/lib/api";
 
@@ -86,14 +85,13 @@ export function SiteFooter() {
 }
 
 export function PresenterBar({ children }: { children?: ReactNode }) {
-  const router = useRouter();
   const startOver = async () => {
     try {
       await resetDemoSession();
     } catch {
       // best-effort sandbox reset
     }
-    router.push("/");
+    window.location.assign("/");
   };
   return (
     <div className="border-b border-[#d7eee0] bg-[#f4fbf6]">
@@ -110,10 +108,10 @@ export function PresenterBar({ children }: { children?: ReactNode }) {
   );
 }
 
-export function PhoneShell({ children, presenter }: { children: ReactNode; presenter?: ReactNode }) {
+export function PhoneShell({ children, tools }: { children: ReactNode; tools?: ReactNode }) {
   return (
     <div className="min-h-screen bg-white">
-      {presenter}
+      <PresenterBar>{tools}</PresenterBar>
       <SiteHeader />
       {children}
       <SiteFooter />
@@ -121,8 +119,6 @@ export function PhoneShell({ children, presenter }: { children: ReactNode; prese
   );
 }
 
-export function SiteChrome({ children, presenter }: { children: ReactNode; presenter?: ReactNode }) {
-  return (
-    <PhoneShell presenter={presenter}>{children}</PhoneShell>
-  );
+export function SiteChrome({ children, tools }: { children: ReactNode; tools?: ReactNode }) {
+  return <PhoneShell tools={tools}>{children}</PhoneShell>;
 }

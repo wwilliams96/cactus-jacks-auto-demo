@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { PhoneShell, PresenterBar } from "@/components/brand/Header";
+import { PhoneShell } from "@/components/brand/Header";
 import { PERSONAS, type SandboxPersona } from "@/lib/personas";
 import { SAMPLE_INVENTORY } from "@/lib/inventory";
 import { formatCurrency } from "@/lib/format";
@@ -61,22 +61,18 @@ export default function HomePage() {
 
   return (
     <PhoneShell
-      presenter={
-        <PresenterBar>
-          {PERSONAS.map((persona) => (
-            <button
-              key={persona.id}
-              type="button"
-              onClick={() => applyPersona(persona)}
-              className={`rounded-full px-2 py-0.5 font-bold ${
-                activePersona === persona.id ? "bg-[#0f2a1a] text-white" : "bg-white text-[#0f2a1a]"
-              }`}
-            >
-              {persona.shortLabel.split(" ")[0]}
-            </button>
-          ))}
-        </PresenterBar>
-      }
+      tools={PERSONAS.map((persona) => (
+        <button
+          key={persona.id}
+          type="button"
+          onClick={() => applyPersona(persona)}
+          className={`rounded-full px-2 py-0.5 font-bold ${
+            activePersona === persona.id ? "bg-[#0f2a1a] text-white" : "bg-white text-[#0f2a1a]"
+          }`}
+        >
+          {persona.shortLabel.split(" ")[0]}
+        </button>
+      ))}
     >
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-8 px-6 py-10 lg:grid-cols-2 lg:py-14">

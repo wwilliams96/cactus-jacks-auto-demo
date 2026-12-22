@@ -1,5 +1,5 @@
 import fs from "fs/promises";
-import type { ApplicantFormData, FlowPath } from "../src/lib/types.js";
+import type { ApplicantFormData, FlowPath, IdvSummary } from "../src/lib/types.js";
 
 export type UserRecord = {
   clientUserId: string | null;
@@ -11,6 +11,7 @@ export type UserRecord = {
   linkReportId: string | null;
   linkReport: unknown | null;
   applicant: ApplicantFormData | null;
+  idv: IdvSummary | null;
 };
 
 const USER_DATA_FILE = "user_data.json";
@@ -25,6 +26,7 @@ const DEFAULT_RECORD: UserRecord = {
   linkReportId: null,
   linkReport: null,
   applicant: null,
+  idv: null,
 };
 
 let userRecord: UserRecord = { ...DEFAULT_RECORD };

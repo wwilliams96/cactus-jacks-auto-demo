@@ -8,6 +8,7 @@ import {
   linkReportProducts,
   PERMISSIBLE_PURPOSE,
   presentConsumerReport,
+  reportRetrievalProducts,
   shouldFallbackInsightsToV1,
 } from "../reports.js";
 import { getRecord, updateRecord } from "../store.js";
@@ -145,7 +146,7 @@ router.post("/link-status", async (_req, res, next) => {
         scope: "CLIENT_USER",
         decision_stage: DECISION_STAGE,
         consumer_report_permissible_purpose: PERMISSIBLE_PURPOSE,
-        products: linkReportProducts(insightsVersion),
+        products: reportRetrievalProducts(insightsVersion),
       });
 
       await updateRecord({
@@ -201,6 +202,7 @@ router.get("/current", (_req, res) => {
     reportReady: record.reportReady && !!report,
     applicant,
     report,
+    idv: record.idv,
   };
   res.json(response);
 });
