@@ -4,13 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PhoneShell } from "@/components/brand/Header";
 import { PreLinkPanel } from "@/components/apply/PreLinkPanel";
-import { checkLinkReportStatus, fetchCurrentSession, STEP04_STORAGE_KEY } from "@/lib/api";
-import { findPersona } from "@/lib/personas";
-import type { Step04Draft } from "@/lib/types";
+import { checkLinkReportStatus, fetchCurrentSession } from "@/lib/api";
 
 export default function ConnectPage() {
   const router = useRouter();
-  const [personaId, setPersonaId] = useState<string | undefined>();
   const [ready, setReady] = useState(false);
   const [building, setBuilding] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
@@ -18,15 +15,6 @@ export default function ConnectPage() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const raw = window.sessionStorage.getItem(STEP04_STORAGE_KEY);
-    if (raw) {
-      try {
-        const draft = JSON.parse(raw) as Step04Draft;
-        setPersonaId(draft.personaId);
-      } catch {
-        // ignore a bad draft
-      }
-    }
     fetchCurrentSession()
       .then((session) => {
         if (!session.hasUser) router.replace("/");
@@ -37,8 +25,6 @@ export default function ConnectPage() {
       if (timer.current) clearTimeout(timer.current);
     };
   }, [router]);
-
-  const persona = findPersona(personaId);
 
   const onLinkComplete = () => {
     setBuilding(true);
@@ -58,7 +44,7 @@ export default function ConnectPage() {
         const res = await checkLinkReportStatus();
         if (res.status === "ready") {
           stop();
-          router.push("/insights");
+          router.push("/processing");
           return;
         }
         if (res.status === "failed") {
@@ -99,7 +85,7 @@ export default function ConnectPage() {
         </main>
       ) : (
         <main className="mx-auto max-w-xl px-6 py-12">
-          <PreLinkPanel persona={persona} onLinkComplete={onLinkComplete} />
+          <PreLinkPanel onLinkComplete={onLinkComplete} />
           {error && <p className="mt-4 rounded-2xl bg-[#fdecec] px-3 py-3 text-center text-[13px] font-bold text-[#9b1c1c]">{error}</p>}
         </main>
       )}

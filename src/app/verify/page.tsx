@@ -2,15 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { usePlaidLink } from "react-plaid-link";
+import type { PlaidLinkError, PlaidLinkOnExitMetadata, PlaidLinkOnSuccessMetadata } from "react-plaid-link";
 import { PhoneShell } from "@/components/brand/Header";
-import {
-  IDV_SELFIE_SEEN,
-  completeIdv,
-  createIdvLinkToken,
-  fetchCurrentSession,
-} from "@/lib/api";
+import { IDV_SELFIE_SEEN, completeIdv, createIdvLinkToken, fetchCurrentSession } from "@/lib/api";
 import { IDV_SMS_CODE } from "@/lib/personas";
 import type { IdvSummary } from "@/lib/types";
 
@@ -33,13 +28,44 @@ function stepLabel(status: string) {
   return status.replace(/_/g, " ");
 }
 
+function exitMessage(error: PlaidLinkError | null) {
+  if (!error) return null;
+  return error.display_message || error.error_message || error.error_code || "Identity verification closed.";
+}
+
+function IdvLauncher({
+  token,
+  onSuccess,
+  onExit,
+}: {
+  token: string;
+  onSuccess: (metadata: PlaidLinkOnSuccessMetadata) => void;
+  onExit: (error: PlaidLinkError | null, metadata: PlaidLinkOnExitMetadata) => void;
+}) {
+  const { open, ready, error } = usePlaidLink({
+    token,
+    onSuccess: (_publicToken, metadata) => onSuccess(metadata),
+    onExit,
+  });
+
+  useEffect(() => {
+    if (!ready) return;
+    const timer = window.setTimeout(() => open(), 250);
+    return () => window.clearTimeout(timer);
+  }, [ready, open]);
+
+  return (
+    <button type="button" className="cj-green-btn mt-5" disabled={!ready} onClick={() => open()}>
+      {ready ? "Open identity check" : error ? "Identity check failed to load" : "Opening identity check…"}
+    </button>
+  );
+}
+
 export default function VerifyPage() {
-  const router = useRouter();
-  const [readyToOpen, setReadyToOpen] = useState(false);
   const [token, setToken] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
-  const [exited, setExited] = useState(false);
+  const [missingUser, setMissingUser] = useState(false);
   const [result, setResult] = useState<IdvSummary | null>(null);
   const [recording, setRecording] = useState(false);
 
@@ -48,23 +74,16 @@ export default function VerifyPage() {
     fetchCurrentSession()
       .then((session) => {
         if (cancelled) return;
-        if (!session.hasUser) router.replace("/");
-        else setReadyToOpen(true);
+        if (!session.hasUser) {
+          setMissingUser(true);
+          setError("Finish the application before verifying identity.");
+          return;
+        }
+        return createIdvLinkToken();
       })
-      .catch(() => {
-        if (!cancelled) setReadyToOpen(true);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
-  useEffect(() => {
-    if (!readyToOpen) return;
-    let cancelled = false;
-    createIdvLinkToken()
       .then((response) => {
-        if (!cancelled) setToken(response.linkToken);
+        if (cancelled || !response) return;
+        setToken(response.linkToken);
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : "Could not open identity verification.");
@@ -72,7 +91,7 @@ export default function VerifyPage() {
     return () => {
       cancelled = true;
     };
-  }, [readyToOpen]);
+  }, []);
 
   const finish = async (identityVerificationId: string) => {
     setWorking(true);
@@ -89,20 +108,6 @@ export default function VerifyPage() {
       setWorking(false);
     }
   };
-
-  const { open, ready } = usePlaidLink({
-    token: token ?? "",
-    onSuccess: (_publicToken, metadata) => {
-      setExited(true);
-      const identityVerificationId = metadata.link_session_id;
-      if (!identityVerificationId) {
-        setError("Link did not return a verification id.");
-        return;
-      }
-      void finish(identityVerificationId);
-    },
-    onExit: () => setExited(true),
-  });
 
   return (
     <PhoneShell>
@@ -148,8 +153,8 @@ export default function VerifyPage() {
                 </li>
               ))}
             </ul>
-            <Link href="/garage" className="cj-green-btn mt-5">
-              Back to My Garage
+            <Link href="/underwriting" className="cj-green-btn mt-5">
+              Open the underwriting file
             </Link>
           </>
         ) : (
@@ -157,24 +162,32 @@ export default function VerifyPage() {
             <p className="text-sm font-bold text-[#08783a]">Before your visit</p>
             <h1 className="mt-2 text-4xl font-extrabold leading-tight">Confirm your identity</h1>
             <p className="mt-2 text-[14px] text-[#5c6b62]">
-              Plaid checks your phone, a photo of your ID, and fraud risk. The sandbox SMS code is {IDV_SMS_CODE}. Any photo of an ID works. Submitting the step is not the result — we read it back after Link closes.
+              Plaid checks your phone, a photo of your ID, and fraud risk. The sandbox SMS code is {IDV_SMS_CODE}. Any photo of an ID works.
             </p>
             {error && <p className="mt-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p>}
-            <p className="mt-6 text-[14px] text-[#5c6b62]">
-              {working ? "Reading the verification result…" : token ? "Ready when you are." : "Preparing identity verification…"}
-            </p>
-            <button
-              type="button"
-              className="cj-green-btn mt-5"
-              disabled={!ready || !token || working}
-              onClick={() => {
-                setExited(false);
-                setError(null);
-                open();
-              }}
-            >
-              {exited ? "Open identity check again" : "Start identity check"}
-            </button>
+            {working && <p className="mt-4 text-[14px] text-[#5c6b62]">Reading the verification result…</p>}
+            {token && !working && (
+              <IdvLauncher
+                token={token}
+                onSuccess={(metadata) => {
+                  const identityVerificationId = metadata.link_session_id;
+                  if (!identityVerificationId) {
+                    setError("Link did not return a verification id.");
+                    return;
+                  }
+                  void finish(identityVerificationId);
+                }}
+                onExit={(exitError) => {
+                  const message = exitMessage(exitError);
+                  if (message) setError(message);
+                }}
+              />
+            )}
+            {missingUser && (
+              <Link href="/" className="cj-green-btn mt-5">
+                Back to Get Pre-Approved
+              </Link>
+            )}
           </>
         )}
       </main>

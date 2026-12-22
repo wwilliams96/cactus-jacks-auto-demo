@@ -85,7 +85,7 @@ export default function ApplyDetailsPage() {
       await createPlaidUser({ ...form, ssnLast4: last4 });
       const instant = await runInstantLink();
       if (instant.matched) {
-        router.push("/insights");
+        router.push("/processing");
         return;
       }
       router.push("/connect");

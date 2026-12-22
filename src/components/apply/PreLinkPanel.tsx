@@ -3,20 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePlaidLink } from "react-plaid-link";
 import { createLinkToken } from "@/lib/api";
-import { SANDBOX_LINK_HINT, type SandboxPersona } from "@/lib/personas";
 
 type PreLinkPanelProps = {
-  persona: SandboxPersona;
-  missCode?: string;
   onLinkComplete: () => void;
 };
 
-export function PreLinkPanel({ persona, onLinkComplete }: PreLinkPanelProps) {
+export function PreLinkPanel({ onLinkComplete }: PreLinkPanelProps) {
   const [linkToken, setLinkToken] = useState<string | null>(null);
   const [loadingToken, setLoadingToken] = useState(false);
   const [openRequested, setOpenRequested] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showSandboxHint, setShowSandboxHint] = useState(true);
 
   const onSuccess = useCallback(() => {
     setOpenRequested(false);
@@ -171,32 +167,6 @@ export function PreLinkPanel({ persona, onLinkComplete }: PreLinkPanelProps) {
           >
             {loadingToken ? "Preparing secure Plaid Link…" : "Link your bank instantly"}
           </button>
-
-          <div className="mt-5 rounded-xl border border-emerald-900/15 bg-slate-50 p-4">
-            <button
-              type="button"
-              onClick={() => setShowSandboxHint((v) => !v)}
-              className="flex w-full items-center justify-between text-left text-xs font-bold text-[#0f2a1a]"
-            >
-              <span>Sandbox Login Helper ({persona.name})</span>
-              <span className="text-[11px] font-medium text-[#08783a]">{showSandboxHint ? "Hide" : "Show"}</span>
-            </button>
-            {showSandboxHint && (
-              <div className="mt-2.5 space-y-2 text-xs text-slate-600">
-                <p className="leading-relaxed">{SANDBOX_LINK_HINT}</p>
-                <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
-                  <div className="rounded-lg bg-slate-100 p-2">
-                    <div className="text-[10px] uppercase text-slate-400">Username</div>
-                    <div className="mt-0.5 break-all font-bold text-[#0f2a1a]">{persona.username}</div>
-                  </div>
-                  <div className="rounded-lg bg-slate-100 p-2">
-                    <div className="text-[10px] uppercase text-slate-400">Password</div>
-                    <div className="mt-0.5 font-bold text-[#0f2a1a]">{persona.password}</div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
     </section>

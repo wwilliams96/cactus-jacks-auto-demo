@@ -42,6 +42,12 @@ export function SiteHeader() {
           <span className="hidden rounded-full bg-[#f3f5f4] px-4 py-2 text-[13px] font-bold text-[#1c1c1c] sm:inline">
             Make a Payment
           </span>
+          <Link
+            href="/underwriting"
+            className="rounded-full border border-[#143026] px-4 py-2 text-[13px] font-bold text-[#143026]"
+          >
+            Underwriting file
+          </Link>
           <Link href="/garage" className="rounded-full bg-[#143026] px-4 py-2 text-[13px] font-bold text-white">
             My Garage
           </Link>

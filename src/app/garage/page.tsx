@@ -167,7 +167,7 @@ export default function MyGaragePage() {
               Income is already verified with Plaid. Pay stubs aren&apos;t needed for this application.
             </p>
           )}
-          <Link href={linked ? "/insights" : "/finalize"} className="cj-green-btn mt-4">
+          <Link href="/finalize" className="cj-green-btn mt-4">
             Finalize My Approval
           </Link>
         </section>
