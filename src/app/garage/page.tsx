@@ -93,7 +93,14 @@ export default function MyGaragePage() {
   }
 
   const buyingPower = Math.max(8000, decision.buyingPower - decision.downPayment + down);
-  const linked = session.flowPath === "link_miss";
+  const income = session.report.incomeInsights;
+  const incomeVerified = Boolean(
+    income &&
+      (income.streamCount > 0 ||
+        income.projectedMonthlyNet != null ||
+        income.projectedMonthlyGross != null ||
+        income.currentMonthlyNet != null),
+  );
 
   return (
     <PhoneShell>
@@ -154,17 +161,25 @@ export default function MyGaragePage() {
           <p className="mt-1 text-[14px] text-[#3c4a40]">Two short steps. Do them now and spend less time at the dealership.</p>
           <ol className="mt-3 space-y-3 text-[13px]">
             <li>
-              <div className="font-extrabold">1. Upload your documents</div>
-              <p className="text-[#5c6b62]">Your ID and latest pay stub. We check them securely with Persona.</p>
+              <div className="font-extrabold">1. {incomeVerified ? "Upload your ID" : "Upload your documents"}</div>
+              <p className="text-[#5c6b62]">
+                {incomeVerified
+                  ? "A photo ID for the visit. Income Insights already verified your income, so a pay stub is not required."
+                  : "Your ID and latest pay stub. We check them securely before your visit."}
+              </p>
             </li>
             <li>
               <div className="font-extrabold">2. Answer a few final questions</div>
-              <p className="text-[#5c6b62]">Co-buyer, income, the car you want, trade-in.</p>
+              <p className="text-[#5c6b62]">
+                {incomeVerified ? "Co-buyer, the car you want, and a trade-in." : "Co-buyer, income, the car you want, trade-in."}
+              </p>
             </li>
           </ol>
-          {linked && (
+          {incomeVerified && (
             <p className="mt-3 rounded-2xl bg-[#edfcf2] px-3 py-2 text-[12px] font-bold text-[#04581a]">
-              Income is already verified with Plaid. Pay stubs aren&apos;t needed for this application.
+              Income verified
+              {income?.projectedMonthlyNet != null ? ` · ${formatCurrency(income.projectedMonthlyNet)} / month` : ""}. No
+              income documents needed.
             </p>
           )}
           <Link href="/finalize" className="cj-green-btn mt-4">
